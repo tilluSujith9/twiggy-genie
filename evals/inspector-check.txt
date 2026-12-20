@@ -1,12 +1,9 @@
 Schema portability: 0 errors, 24 warnings across 7 tools. Re-run with --strict for details.
 tools:            search_restaurants, get_menu, add_to_cart, update_cart_item, clear_cart, view_cart, preview_order, place_order, track_order, cancel_order
-{"error":{"code":"tool_is_error","message":"Tool 'add_to_cart' returned isError:true."}}
 peanut dish:      true {"error":{"code":"ALLERGEN","message":"Tofu Satay contains peanut, which is in your allergy list."}}
-{"error":{"code":"tool_is_error","message":"Tool 'place_order' returned isError:true."}}
 fake confirm id:  true {"error":{"code":"INVALID_CONFIRMATION","message":"Unknown confirmation id. Call preview_order first and show the user the preview."}}
 add masala dosa:  total ₹250
-preview:          cnf_cS5BkYvbHAxO
-place:            ord_pINZM1Vteekn PLACED
-{"error":{"code":"tool_is_error","message":"Tool 'place_order' returned isError:true."}}
+preview:          cnf_Qr9UM97Z8pdr
+place:            ord_jiEOSYjcwqzi PLACED
 reuse same id:    {"error":{"code":"CONFIRMATION_USED","message":"This confirmation id was already used. Call preview_order again."}}
 track latest:     PREPARING
