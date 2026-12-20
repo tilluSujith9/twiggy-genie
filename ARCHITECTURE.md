@@ -46,7 +46,10 @@ No route or tool takes a user id: the user always comes from the token, and ever
 | Add to cart | `cart.addToCart` | re-checks diet, allergens, city, opening hours, one restaurant per cart |
 | Confirmation id | `orders.placeOrder` | must exist, belong to the user, be unused, be under 5 minutes old, and match the current cart hash and total; marked used inside the order transaction |
 | Above ₹2,000 | `orders.placeOrder` | needs `confirm_high_value: true` as well |
-| Explicit yes | `agent/policy.gatePlaceOrder` | Genie's `place_order` only runs when the user's latest message is an unambiguous yes |
+| Over budget | `orders.placeOrder` | needs `confirm_over_budget: true`, after the user agreed to the amount |
+| Parallel calls | `cart.addToCart`, `orders.placeOrder` | cart row locked during adds; placing uses up every open preview and clears the cart in one transaction |
+| Messy datasets | `seed/adapter` | unknown diet counts as non-veg, meat or egg in the name wins; hours like "11 PM" parsed, unreadable hours rejected; allergen names normalised, plus a dish-name backstop |
+| Explicit yes | `agent/policy` | Genie's `place_order` only runs when the user's latest message is a plain yes ("yes, add a coke" is not), for a preview the user was shown |
 | Injected text | `guardrails.sanitiseUntrusted`, tool descriptions, prompt | descriptions are returned only as `untrusted_description` (truncated, flagged); the rules above mean injected text can't cause an unsafe action anyway |
 
 The prompt repeats these rules, but nothing depends on the model following it.
