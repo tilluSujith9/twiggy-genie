@@ -21,6 +21,11 @@ async function connect(): Promise<Db> {
   return db as unknown as Db;
 }
 
+/** Tests inject an in-memory database. */
+export function setDb(db: Db): void {
+  instance = Promise.resolve(db);
+}
+
 export function getDb(): Promise<Db> {
   instance ??= connect();
   return instance;
