@@ -162,7 +162,16 @@ layer (guardrails, ETA, lifecycle, confirmation), eval script.
 Exact UI styling, exact lifecycle fractions, file layout, test framework (Vitest), Drizzle migration
 details, whether cart edits fit inside the 8 named tools or need extra tools.
 
+## Decisions 2026-12-21 (user)
+
+- LLM: Gemini (key comes later). Vercel deploy later.
+- Dataset not available yet: build against a small synthetic dataset in the brief's shape, loaded
+  through a dataset adapter (`scripts/seed`) that maps source fields to our schema, so the real
+  JSON/CSV only needs a mapping change.
+- Local and test database: PGlite (embedded Postgres, no account); production: Neon via the same
+  Drizzle schema, selected by `DATABASE_URL`.
+
 ## Open items needing the user
 
 - Dataset files (and exact field names).
-- LLM API key (Gemini or Groq), Neon and Vercel accounts.
+- Gemini API key, Neon and Vercel accounts.
