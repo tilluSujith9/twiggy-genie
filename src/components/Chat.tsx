@@ -148,7 +148,7 @@ export function Chat({ user }: { user: Profile }) {
           <p key={`n${i}`} className="status-note">{n}</p>
         ))}
         {status === "submitted" && <p className="thinking">Genie is looking…</p>}
-        {error && <p className="form-error" role="alert">Genie couldn't answer: {error.message}. Send your message again.</p>}
+        {error && <p className="form-error" role="alert">Genie couldn't answer: {error.message.replace(/\.$/, "")}. Send your message again.</p>}
         <div ref={end} />
       </main>
 

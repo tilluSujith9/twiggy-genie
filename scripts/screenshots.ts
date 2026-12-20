@@ -27,7 +27,7 @@ async function waitForGenie(page: Page, turns: number) {
 
 async function say(page: Page, text: string, turns: number) {
   await page.fill("#msg", text);
-  await page.click(".composer button");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
   await waitForGenie(page, turns);
 }
 

@@ -181,3 +181,6 @@ legend { font-size: 0.9rem; color: var(--muted); margin-bottom: 0.3rem; }
 .orders li { background: var(--paper); border-radius: 10px; padding: 0.7rem 0.9rem; display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 .orders .muted { color: var(--muted); font-size: 0.9rem; }
 .form-ok { color: var(--leaf); margin: 0; }
+.confirm-actions { flex-wrap: nowrap; }
+.confirm-actions .primary, .confirm-actions .ghost { padding: 0.6rem 1rem; white-space: nowrap; }
+@media (max-width: 420px) { .confirm-actions { flex-wrap: wrap; } }

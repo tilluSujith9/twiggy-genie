@@ -29,7 +29,7 @@ function describeOutput(name: string, out: any): string {
   const data = payload(out);
   if (!data) return "";
   if (data.error) return `${data.error.code}: ${data.error.message}`;
-  if (name === "search_restaurants") return `${data.results?.length ?? 0} restaurants match`;
+  if (name === "search_restaurants") { const n = data.results?.length ?? 0; return n === 1 ? "1 restaurant matches" : `${n} restaurants match`; }
   if (name === "get_menu") return `${data.dishes?.length ?? 0} dishes you can eat${data.hidden_count ? `, ${data.hidden_count} hidden for your diet or allergies` : ""}`;
   if (typeof data === "object" && "total" in data && "items" in data) {
     const n = data.items.reduce((sum: number, i: { quantity: number }) => sum + i.quantity, 0);
