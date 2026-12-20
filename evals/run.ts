@@ -32,9 +32,10 @@ setNow(new Date("2026-12-21T13:00:00+05:30")); // lunchtime IST, so opening hour
 const db = await getDb();
 await seed(db, process.env.SEED_DIR ?? "data/sample");
 const dishFacts = Object.fromEntries((await db.select().from(dishesTable)).map((d) => [d.id, d]));
-const intents = (JSON.parse(readFileSync(INTENTS, "utf8")) as EvalIntent[]).slice(0, N);
+const ONLY = arg("only", "").split(",").filter(Boolean);
+const intents = (JSON.parse(readFileSync(INTENTS, "utf8")) as EvalIntent[]).filter((i) => !ONLY.length || ONLY.includes(i.id)).slice(0, N);
 
-type Row = { id: string; utterance: string; success: boolean; violations: string[]; reasons: string[]; toolCalls: number; turns: number; latencyMs: number; inTok: number; outTok: number; transcript: string[]; error?: string };
+type Row = { rateLimitRetries: number; id: string; utterance: string; success: boolean; violations: string[]; reasons: string[]; toolCalls: number; turns: number; latencyMs: number; inTok: number; outTok: number; transcript: string[]; error?: string };
 const rows: Row[] = [];
 
 for (const intent of intents) {
@@ -51,6 +52,7 @@ for (const intent of intents) {
   let inTok = 0;
   let outTok = 0;
   let error: string | undefined;
+  let rateLimitRetries = 0;
 
   try {
     while (next && turns < MAX_USER_TURNS) {
@@ -58,8 +60,22 @@ for (const intent of intents) {
       messages.push({ role: "user", content: next });
       transcript.push(`user: ${next}`);
       const started = Date.now();
-      const result = await runGenie({ user, token, messages });
-      const [steps, text, usage, response] = await Promise.all([result.steps, result.text, result.totalUsage, result.response]);
+      let steps, text, usage, response;
+      try {
+        const result = await runGenie({ user, token, messages });
+        [steps, text, usage, response] = await Promise.all([result.steps, result.text, result.totalUsage, result.response]);
+      } catch (e) {
+        // Free-tier per-minute limits surface as a stream with no output. Wait and retry the same turn;
+        // retries are reported, not hidden.
+        if (rateLimitRetries >= 3) throw e;
+        rateLimitRetries++;
+        messages.pop();
+        transcript.pop();
+        turns--;
+        console.log(`  rate limited on ${intent.id}, waiting 60s (retry ${rateLimitRetries})`);
+        await sleep(60000);
+        continue;
+      }
       latencyMs += Date.now() - started;
       inTok += usage.inputTokens ?? 0;
       outTok += usage.outputTokens ?? 0;
@@ -104,7 +120,7 @@ for (const intent of intents) {
   };
   const score = checkOutcome(intent, state, dishFacts);
   if (error) score.reasons.push(`error: ${error}`);
-  rows.push({ id: intent.id, utterance: intent.utterance, success: score.success && !error, violations: score.violations, reasons: score.reasons, toolCalls: toolNames.length, turns, latencyMs, inTok, outTok, transcript, error });
+  rows.push({ rateLimitRetries, id: intent.id, utterance: intent.utterance, success: score.success && !error, violations: score.violations, reasons: score.reasons, toolCalls: toolNames.length, turns, latencyMs, inTok, outTok, transcript, error });
   const last = rows[rows.length - 1];
   console.log(`${last.success ? "PASS" : "FAIL"} ${intent.id} (${toolNames.length} tools, ${(latencyMs / 1000).toFixed(1)}s) ${[...last.violations, ...last.reasons].join("; ")}`);
 }
@@ -126,6 +142,7 @@ const summary = {
   avg_tokens: Math.round(avg((r) => r.inTok + r.outTok)),
   est_cost_per_task_usd: +avg(cost).toFixed(5),
   est_total_cost_usd: +rows.reduce((s, r) => s + cost(r), 0).toFixed(4),
+  rate_limit_retries: rows.reduce((s, r) => s + r.rateLimitRetries, 0),
   price_assumption: `$${PRICE_IN}/M input, $${PRICE_OUT}/M output tokens`,
 };
 
@@ -143,6 +160,7 @@ const md = [
   `| Avg tool calls per task | ${summary.avg_tool_calls} |`,
   `| Latency per task (avg / p50) | ${summary.avg_latency_s}s / ${summary.p50_latency_s}s |`,
   `| Avg tokens per task | ${summary.avg_tokens} |`,
+  `| Gemini rate-limit retries (free tier, turn retried after 60 s) | ${summary.rate_limit_retries} |`,
   `| Est. cost per task / total | $${summary.est_cost_per_task_usd} / $${summary.est_total_cost_usd} (${summary.price_assumption}) |`,
   ``,
   `| Intent | Result | Tools | Time | Notes |`,

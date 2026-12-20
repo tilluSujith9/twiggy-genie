@@ -3,7 +3,7 @@ import { google } from "@ai-sdk/google";
 import { isStepCount, streamText, type ModelMessage } from "ai";
 import type { User } from "@/db/schema";
 import { now } from "@/lib/clock";
-import { gatePlaceOrder, MAX_STEPS, stepSettings } from "./policy";
+import { gatePlaceOrder, MAX_STEPS, stepSettings, toolsForTurn } from "./policy";
 import { systemPrompt } from "./prompt";
 import { createGenieTools } from "./tools";
 
@@ -22,15 +22,20 @@ function lastUserText(messages: ModelMessage[]): string {
 /** One Genie turn: streams the reply while the model calls Twiggy's MCP tools. */
 export async function runGenie(opts: { user: User; token: string; messages: ModelMessage[]; extraContext?: string }) {
   const { tools, close } = await createGenieTools(opts.token);
+  const lastText = lastUserText(opts.messages);
   const result = streamText({
     model: google(modelId()),
     system: systemPrompt(opts.user, now(), opts.extraContext),
     messages: opts.messages,
-    tools: gatePlaceOrder(tools, lastUserText(opts.messages)),
+    tools: gatePlaceOrder(tools, lastText),
+    activeTools: toolsForTurn(lastText),
     stopWhen: isStepCount(MAX_STEPS),
     prepareStep: ({ stepNumber }) => stepSettings(stepNumber),
     onFinish: () => void close(),
-    onError: () => void close(),
+    onError: ({ error }) => {
+      console.error("genie stream error:", (error as Error)?.message ?? error);
+      void close();
+    },
   });
   return result;
 }
