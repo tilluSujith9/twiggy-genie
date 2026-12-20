@@ -2,10 +2,10 @@
 // and safety blocks. Pure, so it's tested without a browser.
 
 export type DishCard = { dish_id: string; name: string; price: number; diet_type: "veg" | "egg" | "nonveg"; jain: boolean; spice: number; eta_minutes: number; restaurant_name: string };
-export type Preview = { confirmation_id: string; high_value: boolean; cart: { total: number; restaurant_name?: string | null; eta_minutes?: number | null; items: { name: string; quantity: number; line_total: number }[] } };
+export type Preview = { confirmation_id: string; high_value: boolean; over_budget?: boolean; cart: { total: number; restaurant_name?: string | null; eta_minutes?: number | null; items: { name: string; quantity: number; line_total: number }[] } };
 export type Block = { code: string; message: string };
 
-const SAFETY_CODES = new Set(["ALLERGEN", "DIET_VIOLATION", "RESTAURANT_CLOSED", "NEEDS_USER_YES", "INVALID_CONFIRMATION", "CONFIRMATION_EXPIRED", "CONFIRMATION_USED", "CART_CHANGED", "HIGH_VALUE_NOT_CONFIRMED"]);
+const SAFETY_CODES = new Set(["ALLERGEN", "DIET_VIOLATION", "RESTAURANT_CLOSED", "NEEDS_USER_YES", "INVALID_CONFIRMATION", "CONFIRMATION_EXPIRED", "CONFIRMATION_USED", "CART_CHANGED", "HIGH_VALUE_NOT_CONFIRMED", "OVER_BUDGET_NOT_CONFIRMED"]);
 
 type Part = { type: string; toolName?: string; state?: string; output?: any };
 

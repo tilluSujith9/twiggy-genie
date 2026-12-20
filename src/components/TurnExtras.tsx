@@ -64,6 +64,7 @@ export function ConfirmCard({ preview, active, onConfirm, onChange }: { preview:
         {cart.eta_minutes ? <span>, about {cart.eta_minutes} min</span> : null}
       </p>
       {preview.high_value && <p className="confirm-warn">This is above ₹2,000, so Genie will ask you to confirm the amount.</p>}
+      {preview.over_budget && !preview.high_value && <p className="confirm-warn">This is over your usual budget.</p>}
       {active ? (
         <div className="confirm-actions">
           <button type="button" className="primary" onClick={onConfirm}>
@@ -84,6 +85,7 @@ const BLOCK_TITLE: Record<string, string> = {
   RESTAURANT_CLOSED: "Restaurant closed",
   NEEDS_USER_YES: "Waiting for your yes",
   HIGH_VALUE_NOT_CONFIRMED: "Needs your confirmation",
+  OVER_BUDGET_NOT_CONFIRMED: "Over your budget",
 };
 
 export function Blocks({ blocks }: { blocks: Block[] }) {

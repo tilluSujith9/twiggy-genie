@@ -9,7 +9,8 @@ export type NewDish = typeof dishes.$inferInsert;
 type Raw = Record<string, unknown>;
 
 export function normaliseAllergen(s: string): string {
-  const a = s.trim().toLowerCase();
+  // "Gluten (wheat)" -> gluten, "sesame seeds" -> sesame, "Peanuts" -> peanut
+  const a = s.toLowerCase().replace(/\(.*?\)/g, " ").replace(/\bseeds?\b/g, " ").replace(/\s+/g, " ").trim();
   if (a.endsWith("ss") || a.length <= 3) return a;
   return a.endsWith("s") ? a.slice(0, -1) : a;
 }
@@ -41,13 +42,40 @@ function spice(v: unknown): number {
   return Math.max(0, Math.min(3, Math.round(num(v))));
 }
 
+const MEAT = /\b(chicken|mutton|lamb|goat|beef|pork|bacon|ham|keema|fish|prawns?|shrimps?|crab|lobster|squid|seafood|surmai|bombil|pomfret|meat)\b/i;
+const EGG = /\b(eggs?|omelett?e|anda)\b/i;
+
+/** Unknown or missing diet values count as non-veg, so a field we failed to read can never show a
+ * meat dish to a vegetarian. Meat or egg in the dish name overrides a "veg" label. */
 function dishDiet(raw: Raw): DishDiet {
-  const v = pick(raw, ["diet_type", "veg_type", "diet", "type", "veg", "is_veg", "veg_nonveg"]);
-  if (typeof v === "boolean") return v ? "veg" : "nonveg";
+  const v = pick(raw, ["diet_type", "veg_type", "diet", "food_type", "veg_nonveg", "veg", "is_veg", "is_vegetarian"]);
   const s = String(v ?? "").trim().toLowerCase();
-  if (/egg/.test(s)) return "egg";
-  if (/non/.test(s) || s === "false" || s === "0") return "nonveg";
-  return "veg";
+  let diet: DishDiet;
+  if (typeof v === "boolean") diet = v ? "veg" : "nonveg";
+  else if (/non/.test(s) || s === "false" || s === "0" || s === "no") diet = "nonveg";
+  else if (/egg/.test(s)) diet = "egg";
+  else if (/veg/.test(s) || s === "true" || s === "1" || s === "yes" || s === "v") diet = "veg";
+  else diet = "nonveg";
+  const name = String(pick(raw, ["name", "dish_name"]) ?? "");
+  if (MEAT.test(name)) return "nonveg";
+  if (EGG.test(name) && diet === "veg") return "egg";
+  return diet;
+}
+
+/** "11:00 AM", "11am", "23:30", "24:00" -> "HH:MM". Throws on anything else so bad hours fail at seed time. */
+export function parseHours(v: unknown, fallback: string): string {
+  if (v === undefined || v === null || v === "") return fallback;
+  const m = String(v).trim().toLowerCase().match(/^(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?$/);
+  if (!m) throw new Error(`Can't read restaurant hours "${v}"`);
+  let h = Number(m[1]);
+  const min = Number(m[2] ?? 0);
+  if (m[3]) {
+    if (h < 1 || h > 12) throw new Error(`Can't read restaurant hours "${v}"`);
+    h = (h % 12) + (m[3].startsWith("p") ? 12 : 0);
+  }
+  if (h === 24 && min === 0) h = 0;
+  if (h > 23 || min > 59) throw new Error(`Can't read restaurant hours "${v}"`);
+  return `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
 }
 
 export function mapRestaurant(raw: Raw): NewRestaurant {
@@ -60,8 +88,8 @@ export function mapRestaurant(raw: Raw): NewRestaurant {
     lng: num(pick(raw, ["lng", "lon", "longitude"])),
     cuisines: list(pick(raw, ["cuisines", "cuisine"])),
     rating: num(pick(raw, ["rating"]), 0),
-    opensAt: String(pick(raw, ["opens_at", "open_time", "opening_time"]) ?? "00:00"),
-    closesAt: String(pick(raw, ["closes_at", "close_time", "closing_time"]) ?? "23:59"),
+    opensAt: parseHours(pick(raw, ["opens_at", "open_time", "opening_time"]), "00:00"),
+    closesAt: parseHours(pick(raw, ["closes_at", "close_time", "closing_time"]), "23:59"),
     description: (pick(raw, ["description", "about"]) as string | undefined) ?? null,
   };
 }

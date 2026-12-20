@@ -3,7 +3,7 @@ import { google } from "@ai-sdk/google";
 import { isStepCount, streamText, type ModelMessage } from "ai";
 import type { User } from "@/db/schema";
 import { now } from "@/lib/clock";
-import { gatePlaceOrder, MAX_STEPS, stepSettings, toolsForTurn } from "./policy";
+import { gatePlaceOrder, MAX_STEPS, previewIdsBefore, stepSettings, toolsForTurn } from "./policy";
 import { systemPrompt } from "./prompt";
 import { createGenieTools } from "./tools";
 
@@ -27,8 +27,8 @@ export async function runGenie(opts: { user: User; token: string; messages: Mode
     model: google(modelId()),
     system: systemPrompt(opts.user, now(), opts.extraContext),
     messages: opts.messages,
-    tools: gatePlaceOrder(tools, lastText),
-    activeTools: toolsForTurn(lastText),
+    tools: gatePlaceOrder(tools, lastText, previewIdsBefore(opts.messages)),
+    activeTools: toolsForTurn(lastText, previewIdsBefore(opts.messages, true).size > 0),
     stopWhen: isStepCount(MAX_STEPS),
     prepareStep: ({ stepNumber }) => stepSettings(stepNumber),
     onFinish: () => void close(),

@@ -1,8 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import type { Db } from "@/db/client";
-import { confirmations, dishes, orders, restaurants, type Order, type User } from "@/db/schema";
-import { clearCart, viewCart, type CartView } from "./cart";
+import { cartItems, carts, confirmations, dishes, orders, restaurants, type Order, type User } from "@/db/schema";
+import { viewCart, type CartView } from "./cart";
 import { DomainError } from "./errors";
 import { checkDish, HIGH_VALUE_THRESHOLD } from "./guardrails";
 import { isOpen } from "./hours";
@@ -41,7 +41,8 @@ async function assertOrderable(db: Db, user: User, cart: CartView): Promise<void
   if (!cart.restaurant_open) throw new DomainError("RESTAURANT_CLOSED", `${cart.restaurant_name} is closed now.`);
   const rows = await db.select().from(dishes).where(eq(dishes.restaurantId, cart.restaurant_id));
   for (const item of cart.items) {
-    const dish = rows.find((d) => d.id === item.dish_id)!;
+    const dish = rows.find((d) => d.id === item.dish_id);
+    if (!dish) throw new DomainError("DIFFERENT_RESTAURANT", `${item.name} is not from ${cart.restaurant_name}. Clear the cart and add dishes from one restaurant.`);
     const check = checkDish(user, dish);
     if (!check.ok) throw new DomainError(check.code, check.message);
   }
@@ -57,7 +58,7 @@ export async function previewOrder(db: Db, user: User, now: Date = new Date()): 
   const lines = cart.items.map((i) => `${i.quantity} x ${i.name} (₹${i.line_total})`).join(", ");
   const notes = [
     highValue ? `This order is above ₹${HIGH_VALUE_THRESHOLD}: the user must confirm the amount again, then call place_order with confirm_high_value: true.` : "",
-    cart.over_budget ? `This is over the user's usual budget of ₹${user.defaultBudget}.` : "",
+    cart.over_budget ? `This is over the user's budget of ₹${user.defaultBudget}: tell them, and if they still want it, call place_order with confirm_over_budget: true.` : "",
   ].filter(Boolean);
   return {
     confirmation_id: confirmationId,
@@ -87,7 +88,7 @@ function toView(o: Order, restaurantName: string, now: Date): OrderView {
   };
 }
 
-export async function placeOrder(db: Db, user: User, input: { confirmation_id: string; confirm_high_value?: boolean }, now: Date = new Date()): Promise<OrderView> {
+export async function placeOrder(db: Db, user: User, input: { confirmation_id: string; confirm_high_value?: boolean; confirm_over_budget?: boolean }, now: Date = new Date()): Promise<OrderView> {
   const [c] = await db.select().from(confirmations).where(and(eq(confirmations.id, input.confirmation_id), eq(confirmations.userId, user.id)));
   if (!c) throw new DomainError("INVALID_CONFIRMATION", "Unknown confirmation id. Call preview_order first and show the user the preview.");
   if (c.usedAt) throw new DomainError("CONFIRMATION_USED", "This confirmation id was already used. Call preview_order again.");
@@ -97,16 +98,20 @@ export async function placeOrder(db: Db, user: User, input: { confirmation_id: s
     throw new DomainError("CART_CHANGED", "The cart changed after the preview. Call preview_order again and show the user the new total.");
   if (c.highValue && input.confirm_high_value !== true)
     throw new DomainError("HIGH_VALUE_NOT_CONFIRMED", `The total ₹${c.total} is above ₹${HIGH_VALUE_THRESHOLD}. Ask the user to confirm this amount, then pass confirm_high_value: true.`);
+  if (cart.total > user.defaultBudget && input.confirm_over_budget !== true)
+    throw new DomainError("OVER_BUDGET_NOT_CONFIRMED", `The total ₹${cart.total} is over the user's budget of ₹${user.defaultBudget}. Ask whether they want to go over it, then pass confirm_over_budget: true.`);
   await assertOrderable(db, user, cart);
 
   const orderId = id("ord");
   const order = await db.transaction(async (tx) => {
+    // Placing an order uses up every open preview of this user, so two previews of one cart can't
+    // become two orders.
     const used = await tx
       .update(confirmations)
       .set({ usedAt: now })
-      .where(and(eq(confirmations.id, c.id), isNull(confirmations.usedAt)))
-      .returning();
-    if (!used.length) throw new DomainError("CONFIRMATION_USED", "This confirmation id was already used.");
+      .where(and(eq(confirmations.userId, user.id), isNull(confirmations.usedAt)))
+      .returning({ id: confirmations.id });
+    if (!used.some((u) => u.id === c.id)) throw new DomainError("CONFIRMATION_USED", "This confirmation id was already used.");
     const [o] = await tx
       .insert(orders)
       .values({
@@ -121,9 +126,10 @@ export async function placeOrder(db: Db, user: User, input: { confirmation_id: s
         confirmationId: c.id,
       })
       .returning();
+    await tx.delete(cartItems).where(eq(cartItems.userId, user.id));
+    await tx.delete(carts).where(eq(carts.userId, user.id));
     return o;
   });
-  await clearCart(db, user, now);
   return toView(order, cart.restaurant_name!, now);
 }
 

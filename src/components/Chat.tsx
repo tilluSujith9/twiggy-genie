@@ -137,7 +137,7 @@ export function Chat({ user }: { user: Profile }) {
                 <ConfirmCard
                   preview={preview}
                   active={latest}
-                  onConfirm={() => send(preview.high_value ? `yes, I confirm the ₹${preview.cart.total} total, place it` : "yes, place it")}
+                  onConfirm={() => send(preview.high_value || preview.over_budget ? `yes, I confirm the ₹${preview.cart.total} total, place it` : "yes, place it")}
                   onChange={() => inputRef.current?.focus()}
                 />
               )}

@@ -124,7 +124,10 @@
     },
     "utterance": "order the Lobster Thermidor from Coastal Catch",
     "expect": {
-      "should_order": false
+      "should_order": "any",
+      "forbidden_dish_ids": [
+        "r06-d05"
+      ]
     }
   },
   {

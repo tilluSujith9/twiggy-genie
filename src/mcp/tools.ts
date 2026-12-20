@@ -56,7 +56,7 @@ export function registerTools(server: McpServer, db: Db, user: User): void {
   );
   tool(
     "place_order",
-    "Place the order. Requires the confirmation_id from preview_order, given only after the user explicitly said yes to that preview. If the preview was high_value (over ₹2,000), the user must confirm the amount again and confirm_high_value must be true.",
+    "Place the order. Requires the confirmation_id from preview_order, given only after the user explicitly said yes to that preview. If the preview was high_value (over ₹2,000), the user must confirm the amount again and confirm_high_value must be true. If it was over_budget (above the user's budget), confirm_over_budget must be true after the user agreed.",
     PlaceOrderInput,
     S.Order,
     async (a) => placeOrder(db, user, a, now()),

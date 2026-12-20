@@ -12,5 +12,6 @@ export const UpdateCartItemInput = z.object({
 export const PlaceOrderInput = z.object({
   confirmation_id: z.string().describe("confirmation_id returned by preview_order"),
   confirm_high_value: z.boolean().optional().describe("Required true when the preview said high_value, after the user re-confirmed the amount"),
+  confirm_over_budget: z.boolean().optional().describe("Required true when the preview said over_budget, after the user agreed to go over their budget"),
 });
 export const OrderIdInput = z.object({ order_id: z.string() });
