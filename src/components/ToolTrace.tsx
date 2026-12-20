@@ -1,5 +1,6 @@
 "use client";
 import { getToolOrDynamicToolName, type UIMessage } from "ai";
+import { payload } from "./turn";
 
 type ToolPart = { type: string; state: string; input?: any; output?: any; errorText?: string };
 
@@ -22,16 +23,6 @@ function describeInput(input: Record<string, unknown> | undefined): string {
     .filter(([, v]) => v !== undefined && v !== "")
     .map(([k, v]) => `${k.replace(/_/g, " ")} ${typeof v === "object" ? JSON.stringify(v) : v}`)
     .join(", ");
-}
-
-/** Tool results: structuredContent on success, a JSON error in content[0].text on failure. */
-function payload(out: any): any {
-  if (out?.structuredContent) return out.structuredContent;
-  try {
-    return JSON.parse(out?.content?.[0]?.text);
-  } catch {
-    return out;
-  }
 }
 
 function describeOutput(name: string, out: any): string {

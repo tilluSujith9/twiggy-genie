@@ -5,6 +5,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CartTicket, type CartView, type OrderView } from "./CartTicket";
 import { ToolTrace } from "./ToolTrace";
 import { MicButton, speak } from "./Voice";
+import { readTurn } from "./turn";
+import { Blocks, ConfirmCard, DishCards } from "./TurnExtras";
 
 type Profile = { name: string | null; city: string; diet: string; allergens: string[]; budget: number };
 
@@ -31,6 +33,7 @@ export function Chat({ user }: { user: Profile }) {
   const [notes, setNotes] = useState<string[]>([]);
   const [readAloud, setReadAloud] = useState(false);
   const end = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const busy = status === "submitted" || status === "streaming";
 
   const refreshCart = useCallback(async () => {
@@ -95,7 +98,10 @@ export function Chat({ user }: { user: Profile }) {
       <header className="genie-head">
         <div className="genie-title">
           <h1>Genie</h1>
+          <div className="genie-links">
           <label className="read-aloud"><input type="checkbox" checked={readAloud} onChange={(e) => setReadAloud(e.target.checked)} /> Read replies aloud</label>
+          <a href="/account">Account</a>
+          </div>
         </div>
         <p>
           {DIET_LABEL[user.diet]}
@@ -114,15 +120,30 @@ export function Chat({ user }: { user: Profile }) {
             </div>
           </div>
         )}
-        {messages.map((m) => (
-          <div key={m.id} className={`turn turn-${m.role}`}>
-            {m.parts.map((part, i) => {
-              if (part.type === "text" && part.text.trim()) return <p key={i} className="bubble"><Rich text={part.text} /></p>;
-              if (isToolUIPart(part)) return <ToolTrace key={i} part={part} />;
-              return null;
-            })}
-          </div>
-        ))}
+        {messages.map((m, idx) => {
+          const extras = m.role === "assistant" ? readTurn(m.parts as never) : null;
+          const latest = idx === messages.length - 1 && !busy;
+          const preview = extras?.preview;
+          return (
+            <div key={m.id} className={`turn turn-${m.role}`}>
+              {m.parts.map((part, i) => {
+                if (part.type === "text" && part.text.trim()) return <p key={i} className="bubble"><Rich text={part.text} /></p>;
+                if (isToolUIPart(part)) return <ToolTrace key={i} part={part} />;
+                return null;
+              })}
+              {extras && <Blocks blocks={extras.blocked} />}
+              {extras && <DishCards dishes={extras.dishes} active={latest} onAdd={(d) => send(`Add 1 x ${d.name} (${d.dish_id}) from ${d.restaurant_name}`)} />}
+              {preview && (
+                <ConfirmCard
+                  preview={preview}
+                  active={latest}
+                  onConfirm={() => send(preview.high_value ? `yes, I confirm the ₹${preview.cart.total} total, place it` : "yes, place it")}
+                  onChange={() => inputRef.current?.focus()}
+                />
+              )}
+            </div>
+          );
+        })}
         {notes.map((n, i) => (
           <p key={`n${i}`} className="status-note">{n}</p>
         ))}
@@ -133,7 +154,7 @@ export function Chat({ user }: { user: Profile }) {
 
       <form className="composer" onSubmit={(e) => (e.preventDefault(), send(input))}>
         <label htmlFor="msg" className="sr-only">Message Genie</label>
-        <input id="msg" value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask for a dish, a cuisine or a mood" autoComplete="off" />
+        <input id="msg" ref={inputRef} value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask for a dish, a cuisine or a mood" autoComplete="off" />
         <MicButton onText={sendSpoken} disabled={busy} />
         <button className="primary" disabled={busy || !input.trim()}>Send</button>
       </form>

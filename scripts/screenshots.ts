@@ -53,11 +53,15 @@ await page.locator(".rail").first().locator("summary").click();
 await page.screenshot({ path: `${out}/3-first-reply.png` });
 await say(page, "make it two", 4);
 await page.screenshot({ path: `${out}/4-make-it-two.png` });
-await say(page, "haan, place it", 6);
+await page.click(".confirm .primary");
+await waitForGenie(page, 6);
 await page.waitForSelector(".ticket-order");
 await page.waitForTimeout(15000);
 await page.screenshot({ path: `${out}/5-ordered-tracking.png` });
 
+await page.goto(`${base}/account`);
+await page.screenshot({ path: `${out}/8-account.png`, fullPage: true });
+await page.goto(`${base}/genie`);
 await page.setViewportSize({ width: 390, height: 844 });
 await page.waitForTimeout(500);
 await page.screenshot({ path: `${out}/6-phone-chat.png` });
