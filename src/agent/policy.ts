@@ -20,8 +20,7 @@ export function gatePlaceOrder<T extends Record<string, ExecutableTool>>(tools: 
   const execute = place.execute;
   const blocked = {
     isError: true,
-    structuredContent: { error: { code: "NEEDS_USER_YES", message: "Show the preview and ask the user to confirm. place_order runs only after their next message is an explicit yes." } },
-    content: [{ type: "text", text: "NEEDS_USER_YES: show the order preview and wait for the user's explicit yes." }],
+    content: [{ type: "text", text: JSON.stringify({ error: { code: "NEEDS_USER_YES", message: "Show the preview and ask the user to confirm. place_order runs only after their next message is an explicit yes." } }) }],
   };
   return { ...tools, place_order: { ...place, execute: (args: unknown, options: unknown) => (isExplicitYes(lastUserText) ? execute(args, options) : blocked) } };
 }
