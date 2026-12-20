@@ -6,6 +6,7 @@ import { DomainError } from "./errors";
 import { etaMinutes, haversineKm } from "./geo";
 import { checkDish, sanitiseUntrusted } from "./guardrails";
 import { isOpen } from "./hours";
+import { expandTerms } from "./synonyms";
 
 export const SearchInput = z.object({
   query: z.string().max(100).optional().describe("Free text matched against dish, cuisine and restaurant names"),
@@ -95,7 +96,7 @@ export async function searchRestaurants(db: Db, user: User, input: SearchInput, 
   const rs = await db.select().from(restaurants).where(eq(restaurants.city, user.city));
   if (!rs.length) return [];
   const ds = await db.select().from(dishes).where(inArray(dishes.restaurantId, rs.map((r) => r.id)));
-  const q = input.query ? words(input.query) : [];
+  const q = input.query ? expandTerms(words(input.query), input.query) : [];
   const cuisine = input.cuisine?.toLowerCase();
 
   const hits: RestaurantHit[] = [];

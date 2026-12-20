@@ -89,3 +89,22 @@ describe("getMenu", () => {
     await expect(getMenu(db, user, "nope", ist("12:00"))).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
 });
+
+describe("casual words in search", () => {
+  it.each([
+    ["Delhi", "something sweet", "r12"],
+    ["Delhi", "mithai", "r12"],
+    ["Delhi", "chowmein", "r11"],
+    ["Delhi", "momo", "r11"],
+    ["Bengaluru", "south indian breakfast", "r02"],
+    ["Bengaluru", "tiffin", "r02"],
+    ["Mumbai", "fish", "r06"],
+    ["Mumbai", "street food", "r05"],
+    ["Delhi", "kebab", "r09"],
+    ["Bengaluru", "rice", "r01"],
+  ])("%s: '%s' finds %s", async (city, query, restaurant) => {
+    const user = await makeUser(db, { city });
+    const hits = await searchRestaurants(db, user, SearchInput.parse({ query, limit: 20 }), ist("12:00"));
+    expect(hits.map((h) => h.restaurant_id)).toContain(restaurant);
+  });
+});
