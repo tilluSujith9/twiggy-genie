@@ -157,3 +157,15 @@ describe("shown previews in the model's message format", () => {
     expect([...previewIdsBefore(messages)]).toEqual(["cnf_b-1"]);
   });
 });
+
+describe("shown previews when the result is stored as text", () => {
+  it("reads confirmation ids from escaped JSON text content", () => {
+    const text = JSON.stringify({ confirmation_id: "cnf_T6bALujjRHvs", cart: { total: 310 } });
+    const messages = [
+      { role: "user", content: "the paneer one" },
+      { role: "tool", content: [{ type: "tool-result", toolName: "preview_order", toolCallId: "1", output: { type: "content", value: [{ type: "text", text }] } }] },
+      { role: "user", content: "yes" },
+    ];
+    expect([...previewIdsBefore(messages, true)]).toEqual(["cnf_T6bALujjRHvs"]);
+  });
+});

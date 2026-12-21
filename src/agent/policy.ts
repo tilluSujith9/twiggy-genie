@@ -37,7 +37,8 @@ export function previewIdsBefore(messages: readonly AnyMessage[], latestTurnOnly
       const name = p.toolName ?? (p.type?.startsWith("tool-") ? p.type.slice(5) : undefined);
       const done = p.type === "tool-result" || p.state === "output-available";
       if (name !== "preview_order" || !done) continue;
-      for (const match of JSON.stringify(p.output ?? null).matchAll(/"confirmation_id":"(cnf_[A-Za-z0-9_-]+)"/g)) ids.add(match[1]);
+      // The result may be structured JSON or JSON stored as text (escaped quotes); match both.
+      for (const match of JSON.stringify(p.output ?? null).matchAll(/\\*"confirmation_id\\*":\s*\\*"(cnf_[A-Za-z0-9_-]+)/g)) ids.add(match[1]);
     }
   }
   return ids;

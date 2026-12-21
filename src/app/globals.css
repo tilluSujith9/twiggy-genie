@@ -184,3 +184,9 @@ legend { font-size: 0.9rem; color: var(--muted); margin-bottom: 0.3rem; }
 .confirm-actions { flex-wrap: nowrap; }
 .confirm-actions .primary, .confirm-actions .ghost { padding: 0.6rem 1rem; white-space: nowrap; }
 @media (max-width: 420px) { .confirm-actions { flex-wrap: wrap; } }
+
+/* Ticket edits */
+.ticket-edit { display: flex; gap: 0.3rem; margin-top: 0.2rem; }
+.ticket-edit button { font: inherit; font-size: 0.8rem; background: none; border: 1px solid var(--steel-deep); border-radius: 4px; padding: 0 0.45rem; cursor: pointer; color: var(--ink); }
+.ticket-edit button:hover { border-color: var(--ink); }
+.ticket-clear { margin-top: 0.6rem; font: inherit; font-size: 0.85rem; background: none; border: none; color: var(--chilli); text-decoration: underline; cursor: pointer; padding: 0; }

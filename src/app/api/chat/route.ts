@@ -1,5 +1,7 @@
 import { convertToModelMessages, type UIMessage } from "ai";
 import { runGenie } from "@/agent/run";
+import { cartContext } from "@/agent/prompt";
+import { viewCart } from "@/domain/cart";
 import { usualContext, usualOrder } from "@/domain/preferences";
 import { now } from "@/lib/clock";
 import { bearerToken, route } from "@/lib/http";
@@ -12,7 +14,7 @@ export const POST = route(async ({ db, req, user }) => {
     user: user!,
     token: bearerToken(req)!,
     messages: await convertToModelMessages(messages.slice(-30)),
-    extraContext: usualContext(await usualOrder(db, user!, now())),
+    extraContext: [cartContext(await viewCart(db, user!, now())), usualContext(await usualOrder(db, user!, now()))].filter(Boolean).join("\n"),
   });
   return result.toUIMessageStreamResponse();
 });

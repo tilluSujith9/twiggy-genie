@@ -1,4 +1,12 @@
 import type { User } from "@/db/schema";
+import type { CartView } from "@/domain/cart";
+
+/** The cart as it is right now (it persists between chats), so Genie never adds on top of it blindly. */
+export function cartContext(cart: Pick<CartView, "restaurant_name" | "items" | "total">): string {
+  if (!cart.items.length) return "CART RIGHT NOW: empty.";
+  const lines = cart.items.map((i) => `${i.quantity} x ${i.name} (${i.dish_id})`).join(", ");
+  return `CART RIGHT NOW (already saved from earlier, total ₹${cart.total}): ${lines} from ${cart.restaurant_name}. If the user asks for something new, first ask whether to keep these items or clear the cart; never add a dish that is already there unless they ask for more of it.`;
+}
 
 function partOfDay(now: Date): string {
   const h = (now.getUTCHours() + 5.5) % 24;

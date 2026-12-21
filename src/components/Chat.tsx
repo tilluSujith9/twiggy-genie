@@ -45,6 +45,18 @@ export function Chat({ user }: { user: Profile }) {
     void refreshCart();
   }, [refreshCart]);
 
+  // Direct edits from the ticket go through the same server rules as Genie's tool calls.
+  const editCart = useCallback(
+    async (dishId: string | null, quantity: number) => {
+      const res = dishId
+        ? await fetch("/api/cart", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ dish_id: dishId, quantity }) })
+        : await fetch("/api/cart", { method: "DELETE" });
+      if (res.ok) setCart((await res.json()).cart);
+      else setNotes((n) => [...n, "Couldn't change the cart. Try again."]);
+    },
+    [],
+  );
+
   // Refresh the ticket whenever a tool finishes; follow any order Genie places.
   const toolOutputs = messages.flatMap((m) => m.parts.filter((p) => isToolUIPart(p) && p.state === "output-available"));
   useEffect(() => {
@@ -159,7 +171,7 @@ export function Chat({ user }: { user: Profile }) {
         <button className="primary" disabled={busy || !input.trim()}>Send</button>
       </form>
 
-      <CartTicket cart={cart} order={order} open={ticketOpen} onToggle={() => setTicketOpen((o) => !o)} />
+      <CartTicket cart={cart} order={order} open={ticketOpen} onToggle={() => setTicketOpen((o) => !o)} onEdit={editCart} />
     </div>
   );
 }

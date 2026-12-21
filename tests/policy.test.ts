@@ -89,3 +89,18 @@ describe("previewIdsBefore, latest turn only", () => {
     expect([...previewIdsBefore(fresh, true)]).toEqual(["cnf_new"]);
   });
 });
+
+describe("cartContext", () => {
+  it("tells Genie what is already in the cart", async () => {
+    const { cartContext } = await import("@/agent/prompt");
+    const cart = { restaurant_name: "Spice Route Biryani", items: [{ dish_id: "r01-d01", name: "Chicken Dum Biryani", quantity: 1, line_total: 320 }], total: 350 };
+    const text = cartContext(cart as never);
+    expect(text).toContain("1 x Chicken Dum Biryani (r01-d01)");
+    expect(text).toContain("Spice Route Biryani");
+    expect(text).toMatch(/already/i);
+  });
+  it("says the cart is empty when it is", async () => {
+    const { cartContext } = await import("@/agent/prompt");
+    expect(cartContext({ restaurant_name: null, items: [], total: 0 } as never)).toMatch(/empty/i);
+  });
+});
