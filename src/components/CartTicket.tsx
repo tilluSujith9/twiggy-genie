@@ -1,6 +1,7 @@
 "use client";
 import { artFor } from "./dishArt";
 import { DishArt } from "./GenieArt";
+import { GroupInvite } from "./GroupInvite";
 
 export type CartView = {
   restaurant_name: string | null;
@@ -50,7 +51,7 @@ export type BillAction =
   | null;
 
 /** The order as a paper bill, from the user's design. The live order replaces it once placed. */
-export function CartTicket({ cart, order, action, busy, onAct, onEdit }: { cart: CartView | null; order: OrderView | null; action: BillAction; busy: boolean; onAct: () => void; onEdit: (dishId: string | null, quantity: number) => void }) {
+export function CartTicket({ cart, order, action, busy, onAct, onEdit, onGroupStart }: { cart: CartView | null; order: OrderView | null; action: BillAction; busy: boolean; onAct: () => void; onEdit: (dishId: string | null, quantity: number) => void; onGroupStart: () => void }) {
   const items = cart?.items ?? [];
   const live = order && order.status !== "DELIVERED" && order.status !== "CANCELLED";
   return (
@@ -98,6 +99,7 @@ export function CartTicket({ cart, order, action, busy, onAct, onEdit }: { cart:
               </button>
             )}
             <p className="bill-note">{action?.kind === "place" ? "Pay when it arrives" : `Arrives in about ${cart!.eta_minutes} min. Genie shows the final total before anything is ordered.`}</p>
+            <GroupInvite onStart={onGroupStart} />
             <button type="button" className="bill-clear" onClick={() => onEdit(null, 0)}>Clear the bill</button>
           </>
         )}

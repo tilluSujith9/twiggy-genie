@@ -12,7 +12,9 @@ export type ErrorCode =
   | "HIGH_VALUE_NOT_CONFIRMED"
   | "OVER_BUDGET_NOT_CONFIRMED"
   | "CANNOT_CANCEL"
-  | "INVALID_QUANTITY";
+  | "INVALID_QUANTITY"
+  | "GROUP_EXPIRED"
+  | "BAD_NAME";
 
 export class DomainError extends Error {
   constructor(

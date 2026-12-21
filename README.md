@@ -110,6 +110,18 @@ The full per-intent report for run 3 is in [`evals/results/results.md`](evals/re
 - Live order tracking pushed into the chat.
 - Voice: speak your order (en-IN) and have replies read aloud.
 
+## Bonus features (all live)
+
+- **Voice ordering**: speak into the mic, edit the words if needed, then send; replies can be read aloud.
+- **Hinglish**: "kuch meetha chahiye", "haan, kar do", "thoda kam spicy" all work, including as the "yes".
+- **Group orders**: the host taps "Invite friends" on the bill and shares the link. Friends open it
+  without an account, type their name and add dishes to the host's bill; the bill shows who added what.
+  Their dishes go through the host's allergen, diet and closed-restaurant checks in code, the link
+  expires after 3 hours, and only the host can place the order. Anything a friend adds after the
+  preview voids it, so the host always confirms the final total.
+- **Time of day**: the starter suggestions follow the meal it is in India (breakfast, lunch, evening
+  snack, dinner, late night), and Genie is told the time when it suggests.
+
 ## Walkthrough notes
 
 **Why does the confirmation id live in code?** Any MCP client can call `place_order` directly, and

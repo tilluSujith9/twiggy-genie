@@ -11,7 +11,7 @@ import { Steps } from "./ToolTrace";
 import { MicButton, speak } from "./Voice";
 import { NearYou } from "./NearYou";
 import { activeOrder } from "./orders";
-import { billAction, quickReplies, readTurn } from "./turn";
+import { billAction, ideasFor, quickReplies, readTurn } from "./turn";
 import { Blocks, ConfirmCard, DishCards } from "./TurnExtras";
 
 type Profile = { name: string | null; address?: string | null; city: string; diet: string; allergens: string[]; budget: number | null };
@@ -28,7 +28,6 @@ function Rich({ text }: { text: string }) {
   );
 }
 
-const IDEAS = ["Something spicy under ₹300", "Jain thali for two", "Surprise me", "Kuch meetha chahiye"];
 
 export function Chat({ user }: { user: Profile }) {
   const { messages, sendMessage, status, error } = useChat();
@@ -58,6 +57,14 @@ export function Chat({ user }: { user: Profile }) {
       .then((j: { orders: OrderView[] }) => setOrder((cur) => cur ?? activeOrder(j.orders)))
       .catch(() => {});
   }, [refreshCart]);
+
+  // While friends can add through a group link, keep the bill in step with them.
+  const [groupOn, setGroupOn] = useState(false);
+  useEffect(() => {
+    if (!groupOn) return;
+    const t = setInterval(() => void refreshCart(), 5000);
+    return () => clearInterval(t);
+  }, [groupOn, refreshCart]);
 
   // Direct edits from the ticket go through the same server rules as Genie's tool calls.
   const editCart = useCallback(
@@ -143,7 +150,7 @@ export function Chat({ user }: { user: Profile }) {
   }, [firstShown?.dish_id, showDish]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Suggestions are always there: starters before the first message, then replies that fit the last answer.
-  const quick = messages.length === 0 ? IDEAS : lastExtras && messages[messages.length - 1]?.role === "assistant" ? quickReplies({ dishes: lastExtras.dishes, preview: lastExtras.preview, placed: placedNow }) : [];
+  const quick = messages.length === 0 ? ideasFor() : lastExtras && messages[messages.length - 1]?.role === "assistant" ? quickReplies({ dishes: lastExtras.dishes, preview: lastExtras.preview, placed: placedNow }) : [];
 
   function send(text: string) {
     if (!text.trim() || busy) return;
@@ -251,6 +258,7 @@ export function Chat({ user }: { user: Profile }) {
         </section>
 
         <CartTicket
+          onGroupStart={() => setGroupOn(true)}
           cart={cart}
           order={order}
           action={action}

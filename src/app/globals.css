@@ -653,3 +653,25 @@ button:active:not(:disabled) { transform: scale(0.96); }
   .auth { grid-template-columns: minmax(0, 1fr); padding: 1rem; }
   .auth-intro { padding: 1rem 0 0; }
 }
+
+/* Group orders */
+.bill-invite { display: block; width: 100%; min-height: 48px; margin-top: 12px; border: 2px dashed var(--blue); border-radius: 16px; background: #fff; color: var(--blue); font-weight: 700; font-size: 16px; cursor: pointer; }
+.bill-invite:hover { background: #EEF3FF; }
+.bill-share { margin-top: 14px; padding: 12px; border-radius: 14px; background: #EEF3FF; font-size: 15px; }
+.bill-share p { margin: 0 0 8px; }
+.bill-share-row { display: flex; gap: 8px; }
+.bill-share-row input { flex: 1; min-width: 0; padding: 8px 10px; border: 2px solid var(--line); border-radius: 10px; font: inherit; font-size: 14px; }
+.bill-share-row button { padding: 0 16px; border: 0; border-radius: 10px; background: var(--blue); color: #fff; font-weight: 700; cursor: pointer; }
+.group-head { max-width: 720px; margin-bottom: 18px; }
+.group-title { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(40px, 4.4vw, 58px); line-height: 1; }
+.group-head p { font-size: 18px; margin: 10px 0 0; }
+.group-menu { flex: 1.5 1 440px; min-width: 0; padding: 20px; background: #fff; border: 2px solid var(--line); border-radius: 34px 34px 34px 8px; }
+.group-name { display: grid; gap: 6px; font-weight: 700; margin-bottom: 14px; max-width: 320px; }
+.group-name input { padding: 10px 12px; border: 2px solid var(--line); border-radius: 12px; font: inherit; font-weight: 400; }
+.group-note { margin: 0 0 12px; padding: 8px 12px; border-radius: 10px; background: #FFF6D8; }
+.group-fit { margin: 0 0 12px; color: var(--muted); font-size: 15px; }
+.group-problem { font-size: 18px; color: var(--red); }
+.group-who { margin: 0 0 8px; font-size: 16px; }
+.group-added { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 4px; font-size: 15px; }
+.group-peek { position: sticky; top: 8px; z-index: 5; display: block; width: fit-content; margin: 0 0 14px auto; padding: 10px 16px; border-radius: 999px; background: var(--blue); color: #fff; font-weight: 700; text-decoration: none; box-shadow: 0 4px 14px rgba(30, 60, 140, 0.25); }
+@media (min-width: 900px) { .group-peek { display: none; } }

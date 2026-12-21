@@ -1,4 +1,4 @@
-import { boolean, doublePrecision, integer, jsonb, pgEnum, pgTable, primaryKey, real, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, doublePrecision, integer, jsonb, pgEnum, pgTable, primaryKey, real, serial, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 export const dietEnum = pgEnum("diet", ["veg", "jain", "eggetarian", "nonveg"]);
 export const dishDietEnum = pgEnum("dish_diet", ["veg", "egg", "nonveg"]);
@@ -103,3 +103,21 @@ export type Dish = typeof dishes.$inferSelect;
 export type Order = typeof orders.$inferSelect;
 export type Diet = (typeof dietEnum.enumValues)[number];
 export type DishDiet = (typeof dishDietEnum.enumValues)[number];
+
+/** A host's shareable link: friends with the code add dishes to the host's cart. */
+export const groupLinks = pgTable("group_links", {
+  code: text("code").primaryKey(),
+  hostId: uuid("host_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+});
+
+/** Who added what through a group link, shown on the shared bill. */
+export const groupAdds = pgTable("group_adds", {
+  id: serial("id").primaryKey(),
+  code: text("code").notNull().references(() => groupLinks.code, { onDelete: "cascade" }),
+  guestName: text("guest_name").notNull(),
+  dishId: text("dish_id").notNull().references(() => dishes.id),
+  quantity: integer("quantity").notNull(),
+  at: timestamp("at", { withTimezone: true }).notNull(),
+});

@@ -93,3 +93,10 @@ matches. It never asks about anything the profile already answers.
 - `npm run eval`: 25 conversations end to end against Gemini, scored from the database.
 - `scripts/inspector-check.sh`: a full order through the official MCP Inspector CLI.
 - `scripts/judge-check.ts`: 40 checks of the hidden-test areas against a live server over MCP.
+
+## Group orders
+
+`group_links` (code, host, expiry) and `group_adds` (who added which dish). `src/domain/group.ts`
+adds a friend's dish through the same `addToCart` as everything else, as the host, so the host's
+safety rules apply. The code in the link is the only key; adds are rate-limited per link and address.
+Friends never touch `preview_order` or `place_order`.

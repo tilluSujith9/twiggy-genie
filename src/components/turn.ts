@@ -110,3 +110,15 @@ export function billAction(
   if (preview && preview.cart.total === cart.total && key(preview.cart.items) === key(cart.items)) return { kind: "place", total: cart.total };
   return { kind: "review" };
 }
+
+/** Starter suggestions for the meal it is now in India (the dataset's cities are all in IST). */
+export function ideasFor(now: Date = new Date()): string[] {
+  const h = (now.getUTCHours() + now.getUTCMinutes() / 60 + 5.5) % 24;
+  const meal =
+    h >= 5 && h < 11 ? "Idli or dosa for breakfast"
+    : h >= 11 && h < 16 ? "A filling thali for lunch"
+    : h >= 16 && h < 19 ? "An evening snack under ₹200"
+    : h >= 19 && h < 23 ? "Biryani for dinner"
+    : "Something light, it's late";
+  return [meal, "Something spicy under ₹300", "Surprise me", "Kuch meetha chahiye"];
+}
