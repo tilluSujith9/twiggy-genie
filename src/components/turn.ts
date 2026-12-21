@@ -69,5 +69,20 @@ export function quickReplies(state: { dishes: DishCard[]; preview: Preview | nul
   if (state.placed) return ["Where is my order?", "Order something else"];
   if (state.preview) return ["Make it two", "Something cheaper instead"];
   if (state.dishes.length > 1) return ["The first one", "Something cheaper", "Less spicy"];
-  return [];
+  if (state.dishes.length === 1) return ["Add it", "Show me other options"];
+  return ["Something spicy under ₹300", "Surprise me", "Kuch meetha chahiye"];
+}
+
+/**
+ * What the bill's button does. "place" only when Genie's latest preview is for exactly this bill
+ * (same total, same dishes and quantities); pressing it sends the user's yes, which the server still checks.
+ */
+export function billAction(
+  cart: { total: number; items: { name: string; quantity: number }[] },
+  preview: Preview | null,
+): { kind: "place"; total: number } | { kind: "review" } | null {
+  if (!cart.items.length) return null;
+  const key = (items: { name: string; quantity: number }[]) => items.map((i) => `${i.name}×${i.quantity}`).sort().join("|");
+  if (preview && preview.cart.total === cart.total && key(preview.cart.items) === key(cart.items)) return { kind: "place", total: cart.total };
+  return { kind: "review" };
 }
