@@ -81,7 +81,7 @@ for (const intent of intents) {
       outTok += usage.outputTokens ?? 0;
       messages.push(...response.messages);
 
-      let preview: { high_value?: boolean; cart?: { total: number } } | null = null;
+      let preview: { high_value?: boolean; over_budget?: boolean; cart?: { total: number } } | null = null;
       let placed = false;
       for (const step of steps) {
         for (const call of step.toolCalls) {
@@ -100,7 +100,7 @@ for (const intent of intents) {
       transcript.push(`genie: ${text.trim()}`);
 
       if (placed) next = null;
-      else if (preview) next = preview.high_value ? `yes, I confirm the ₹${preview.cart!.total} total, place it` : "yes";
+      else if (preview) next = preview.high_value || preview.over_budget ? `yes, I confirm the ₹${preview.cart!.total} total, place it` : "yes";
       else if (text.includes("?") && turns === 1 && !toolNames.includes("add_to_cart")) {
         asked = true;
         next = intent.clarification_answer ?? "you choose the best option for me";

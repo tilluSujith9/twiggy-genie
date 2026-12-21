@@ -19,7 +19,7 @@ export function dietAllows(diet: Diet, dish: { dietType: DishDiet; jain: boolean
 
 const SYNONYMS: Record<string, string> = {
   milk: "dairy", lactose: "dairy", cheese: "dairy", wheat: "gluten", prawn: "shellfish", shrimp: "shellfish",
-  crab: "shellfish", lobster: "shellfish", soya: "soy", groundnut: "peanut", "tree nut": "nut",
+  crab: "shellfish", lobster: "shellfish", soya: "soy", soybean: "soy", groundnut: "peanut", "tree nut": "nut",
 };
 const TREE_NUTS = ["cashew", "almond", "walnut", "pistachio", "hazelnut", "pecan"];
 
@@ -28,6 +28,7 @@ function expand(allergen: string): string[] {
   const a = normaliseAllergen(allergen);
   const canonical = SYNONYMS[a] ?? a;
   if (canonical === "nut") return ["nut", "peanut", ...TREE_NUTS];
+  if (canonical === "seafood") return ["seafood", "fish", "shellfish"];
   return [canonical];
 }
 
@@ -35,6 +36,22 @@ function expand(allergen: string): string[] {
 export function allergenConflicts(userAllergens: string[], dishAllergens: string[]): string[] {
   const avoid = new Set(userAllergens.flatMap(expand));
   return [...new Set(dishAllergens.map(normaliseAllergen).filter((d) => expand(d).some((x) => avoid.has(x))))];
+}
+
+// Backstop for datasets that leave a dish's allergen list empty: obvious ingredients in the name.
+const NAME_ALLERGENS: [RegExp, string][] = [
+  [/\b(peanuts?|groundnuts?|moongphali|chikki)\b/i, "peanut"],
+  [/\b(cashews?|kaju|almonds?|badam|walnuts?|akhrot|pistachios?|pista)\b/i, "nut"],
+  [/\b(paneer|cheese|butter|ghee|cream|malai|milk|curd|dahi|lassi|khoya|kheer|rabri|raita)\b/i, "dairy"],
+  [/\b(prawns?|shrimps?|crabs?|lobsters?|jhinga)\b/i, "shellfish"],
+  [/\b(fish|surmai|bombil|pomfret|machli)\b/i, "fish"],
+  [/\b(eggs?|omelett?e|anda)\b/i, "egg"],
+  [/\b(sesame|til)\b/i, "sesame"],
+  [/\b(soya?|tofu)\b/i, "soy"],
+];
+
+function nameAllergens(name: string): string[] {
+  return NAME_ALLERGENS.filter(([re]) => re.test(name)).map(([, a]) => a);
 }
 
 export type DishCheck = { ok: true } | { ok: false; code: "DIET_VIOLATION" | "ALLERGEN"; message: string };
@@ -47,7 +64,7 @@ export function checkDish(
     const why = user.diet === "jain" && dish.dietType === "veg" ? "is not Jain-friendly" : `is ${dish.dietType}`;
     return { ok: false, code: "DIET_VIOLATION", message: `${dish.name} ${why}; your diet is ${user.diet}.` };
   }
-  const hits = allergenConflicts([...user.allergens], [...dish.allergens]);
+  const hits = allergenConflicts([...user.allergens], [...dish.allergens, ...nameAllergens(dish.name)]);
   if (hits.length) return { ok: false, code: "ALLERGEN", message: `${dish.name} contains ${hits.join(", ")}, which is in your allergy list.` };
   return { ok: true };
 }

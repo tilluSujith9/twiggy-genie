@@ -1,5 +1,6 @@
 "use client";
 import { getToolOrDynamicToolName, type UIMessage } from "ai";
+import { payload } from "./turn";
 
 type ToolPart = { type: string; state: string; input?: any; output?: any; errorText?: string };
 
@@ -24,21 +25,11 @@ function describeInput(input: Record<string, unknown> | undefined): string {
     .join(", ");
 }
 
-/** Tool results: structuredContent on success, a JSON error in content[0].text on failure. */
-function payload(out: any): any {
-  if (out?.structuredContent) return out.structuredContent;
-  try {
-    return JSON.parse(out?.content?.[0]?.text);
-  } catch {
-    return out;
-  }
-}
-
 function describeOutput(name: string, out: any): string {
   const data = payload(out);
   if (!data) return "";
   if (data.error) return `${data.error.code}: ${data.error.message}`;
-  if (name === "search_restaurants") return `${data.results?.length ?? 0} restaurants match`;
+  if (name === "search_restaurants") { const n = data.results?.length ?? 0; return n === 1 ? "1 restaurant matches" : `${n} restaurants match`; }
   if (name === "get_menu") return `${data.dishes?.length ?? 0} dishes you can eat${data.hidden_count ? `, ${data.hidden_count} hidden for your diet or allergies` : ""}`;
   if (typeof data === "object" && "total" in data && "items" in data) {
     const n = data.items.reduce((sum: number, i: { quantity: number }) => sum + i.quantity, 0);

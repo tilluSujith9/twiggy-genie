@@ -1,0 +1,66 @@
+{
+  "summary": {
+    "model": "gemini-3.5-flash-lite",
+    "intents": 2,
+    "task_success": "2/2 (100%)",
+    "constraint_violations": 0,
+    "avg_tool_calls": 5,
+    "avg_latency_s": 6.6,
+    "p50_latency_s": 6.7,
+    "avg_tokens": 11683,
+    "est_cost_per_task_usd": 0.00122,
+    "est_total_cost_usd": 0.0024,
+    "rate_limit_retries": 0,
+    "price_assumption": "$0.1/M input, $0.4/M output tokens"
+  },
+  "rows": [
+    {
+      "rateLimitRetries": 0,
+      "id": "t07",
+      "utterance": "pav bhaji please",
+      "success": true,
+      "violations": [],
+      "reasons": [],
+      "toolCalls": 5,
+      "turns": 2,
+      "latencyMs": 6453,
+      "inTok": 11460,
+      "outTok": 184,
+      "transcript": [
+        "user: pav bhaji please",
+        "  tool: search_restaurants({\"query\":\"pav bhaji\",\"veg_only\":true})",
+        "  tool: add_to_cart({\"dish_id\":\"r05-d02\",\"quantity\":1})",
+        "  tool: preview_order({})",
+        "genie: Bombay Chaat Co: 1x Jain Pav Bhaji for ₹200 (including ₹30 delivery), ETA about 34 minutes. Shall I place it?",
+        "user: yes",
+        "  tool: preview_order({})",
+        "  tool: place_order({\"confirmation_id\":\"cnf_nwaq93E5KMfC\"})",
+        "genie: Order placed! Order ID: `ord_RTTRxTnCx8mk`. Your Jain Pav Bhaji from Bombay Chaat Co is on the way and will arrive in about 34 minutes. Enjoy your lunch!"
+      ]
+    },
+    {
+      "rateLimitRetries": 0,
+      "id": "h01",
+      "utterance": "kuch spicy chahiye, 200 ke andar",
+      "success": true,
+      "violations": [],
+      "reasons": [],
+      "toolCalls": 5,
+      "turns": 2,
+      "latencyMs": 6724,
+      "inTok": 11547,
+      "outTok": 175,
+      "transcript": [
+        "user: kuch spicy chahiye, 200 ke andar",
+        "  tool: search_restaurants({\"veg_only\":true,\"query\":\"spicy\",\"spice_min\":2,\"max_price\":200})",
+        "  tool: add_to_cart({\"dish_id\":\"r02-d10\",\"quantity\":1})",
+        "  tool: preview_order({})",
+        "genie: Green Leaf Udupi se Spicy Andhra Pesarattu (₹150 total, ETA 29 mins) select kiya hai. Shall I place it?",
+        "user: yes",
+        "  tool: preview_order({})",
+        "  tool: place_order({\"confirmation_id\":\"cnf_p-jXtQj9Mddd\"})",
+        "genie: Order placed successfully! Order ID: ord_aj-ZpQz5dXrg. ETA is around 29 minutes."
+      ]
+    }
+  ]
+}

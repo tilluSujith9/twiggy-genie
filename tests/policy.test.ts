@@ -60,15 +60,32 @@ describe("stepSettings", () => {
 });
 
 describe("toolsForTurn", () => {
-  it("on an explicit yes, only allows confirming tools so the cart can't change", async () => {
+  it("a yes right after a preview can only place it: no new preview, no cart changes", async () => {
     const { toolsForTurn } = await import("@/agent/policy");
-    expect(toolsForTurn("yes")).toEqual(["view_cart", "preview_order", "place_order", "track_order"]);
-    expect(toolsForTurn("haan, place it")).toEqual(["view_cart", "preview_order", "place_order", "track_order"]);
+    expect(toolsForTurn("yes", true)).toEqual(["view_cart", "place_order", "track_order"]);
+    expect(toolsForTurn("haan, place it", true)).toEqual(["view_cart", "place_order", "track_order"]);
+  });
+
+  it("a yes to anything else (a clarifying question) keeps every tool", async () => {
+    const { toolsForTurn } = await import("@/agent/policy");
+    expect(toolsForTurn("yes", false)).toBeUndefined();
   });
 
   it("allows every tool on any other message", async () => {
     const { toolsForTurn } = await import("@/agent/policy");
-    expect(toolsForTurn("make it two")).toBeUndefined();
-    expect(toolsForTurn("pav bhaji please")).toBeUndefined();
+    expect(toolsForTurn("make it two", true)).toBeUndefined();
+    expect(toolsForTurn("pav bhaji please", false)).toBeUndefined();
+  });
+});
+
+describe("previewIdsBefore, latest turn only", () => {
+  it("only counts the preview from the turn just before the user's message", async () => {
+    const { previewIdsBefore } = await import("@/agent/policy");
+    const pv = (id: string) => ({ role: "tool", content: [{ type: "tool-result", toolName: "preview_order", output: { value: { structuredContent: { confirmation_id: id } } } }] });
+    const old = [{ role: "user", content: "dosa" }, pv("cnf_old"), { role: "user", content: "yes" }, { role: "assistant", content: "Placed." }, { role: "user", content: "spicy one?" }, { role: "assistant", content: "Spicy dosa?" }, { role: "user", content: "yes" }];
+    expect([...previewIdsBefore(old, true)]).toEqual([]);
+    expect([...previewIdsBefore(old)]).toEqual(["cnf_old"]);
+    const fresh = [{ role: "user", content: "dosa" }, pv("cnf_new"), { role: "user", content: "yes" }];
+    expect([...previewIdsBefore(fresh, true)]).toEqual(["cnf_new"]);
   });
 });

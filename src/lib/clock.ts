@@ -16,7 +16,8 @@ function demoOffset(): number {
 export const now = (): Date => {
   if (fixed) return fixed;
   if (!process.env.DEMO_IST_TIME) return new Date();
-  return new Date(Date.now() + demoOffset());
+  const offset = demoOffset(); // before reading Date.now(), or the first call lands a millisecond early
+  return new Date(Date.now() + offset);
 };
 
 export function setNow(d: Date | null): void {

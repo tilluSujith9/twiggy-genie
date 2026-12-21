@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { cartItems, carts, dishes, restaurants, type User } from "@/db/schema";
 import { DomainError } from "./errors";
@@ -73,17 +73,24 @@ export async function addToCart(db: Db, user: User, dishId: string, quantity = 1
   if (!isOpen(restaurant.opensAt, restaurant.closesAt, now))
     throw new DomainError("RESTAURANT_CLOSED", `${restaurant.name} is closed now (hours ${restaurant.opensAt}-${restaurant.closesAt} IST).`);
 
-  const current = await viewCart(db, user, now);
-  if (current.restaurant_id && current.restaurant_id !== restaurant.id)
-    throw new DomainError("DIFFERENT_RESTAURANT", `Your cart has items from ${current.restaurant_name}. Clear it before adding from ${restaurant.name}.`);
-  const existing = current.items.find((i) => i.dish_id === dishId)?.quantity ?? 0;
-  checkQuantity(existing + quantity, false);
-
-  await db.insert(carts).values({ userId: user.id, restaurantId: restaurant.id, updatedAt: now }).onConflictDoUpdate({ target: carts.userId, set: { restaurantId: restaurant.id, updatedAt: now } });
-  await db
-    .insert(cartItems)
-    .values({ userId: user.id, dishId, quantity: existing + quantity })
-    .onConflictDoUpdate({ target: [cartItems.userId, cartItems.dishId], set: { quantity: existing + quantity } });
+  // One transaction with the cart row locked, so parallel adds (models often call tools in
+  // parallel) can't mix restaurants or lose a quantity.
+  await db.transaction(async (tx) => {
+    await tx.insert(carts).values({ userId: user.id, restaurantId: restaurant.id, updatedAt: now }).onConflictDoNothing();
+    const [cart] = await tx.select().from(carts).where(eq(carts.userId, user.id)).for("update");
+    const items = await tx.select().from(cartItems).where(eq(cartItems.userId, user.id));
+    if (items.length && cart.restaurantId !== restaurant.id) {
+      const [other] = await tx.select({ name: restaurants.name }).from(restaurants).where(eq(restaurants.id, cart.restaurantId ?? ""));
+      throw new DomainError("DIFFERENT_RESTAURANT", `Your cart has items from ${other?.name ?? "another restaurant"}. Clear it before adding from ${restaurant.name}.`);
+    }
+    const existing = items.find((i) => i.dishId === dishId)?.quantity ?? 0;
+    checkQuantity(existing + quantity, false);
+    await tx.update(carts).set({ restaurantId: restaurant.id, updatedAt: now }).where(eq(carts.userId, user.id));
+    await tx
+      .insert(cartItems)
+      .values({ userId: user.id, dishId, quantity })
+      .onConflictDoUpdate({ target: [cartItems.userId, cartItems.dishId], set: { quantity: sql`${cartItems.quantity} + ${quantity}` } });
+  });
   return viewCart(db, user, now);
 }
 
