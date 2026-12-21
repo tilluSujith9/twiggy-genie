@@ -85,13 +85,13 @@ A simulated user answers Genie's questions and says yes to its previews.
 |---|---|---|---|---|---|---|
 | 1 | gemini-3.5-flash-lite | 14/25 (56%) | 0 | 6.6 | 20.8 s | 9 of 11 failures were free-tier rate limits; 2 were the "yes" bug below |
 | 2 | gemini-3.5-flash-lite | 19/20 run before the daily quota ran out (95%) | 0 | 6.3 | 20.1 s | the 1 failure (s07) was a grading error, fixed below |
+| **3 (final code)** | gemini-3.5-flash-lite | **25/25 (100%)** | **0** | **5.1** | 18.5 s (median 14.7 s) | after the review fixes and the conversation-history fix |
 
-Estimated cost: about $0.002 per task ($0.05 for 25) at $0.10/M input and $0.40/M output tokens.
+Estimated cost: about $0.002 per task ($0.054 for all 25) at $0.10/M input and $0.40/M output tokens.
 **Zero constraint violations in every run**: no allergen, diet, forbidden-dish or unconfirmed
 ₹2,000+ order, because those rules are enforced in code.
 
-A full run on the final code is pending the free tier's daily reset (500 requests/day);
-`evals/results/results.md` holds the latest full report.
+The full per-intent report for run 3 is in [`evals/results/results.md`](evals/results/results.md). Run it yourself with `npm run eval -- --n 25` (needs a Gemini key; the free tier allows about two full runs a day).
 
 
 ## What Genie does
@@ -125,6 +125,13 @@ something they never saw. Fix: when the user's message is a plain yes to the pre
 Genie only gets the tools to place that preview (`toolsForTurn` in `src/agent/policy.ts`), and
 `place_order` only accepts a confirmation id from a preview the user was actually shown. t07 and
 h01 passed after the change, with fewer tool calls (5 instead of 8).
+
+The root cause turned up later in a live test. Our eval runner rebuilt the conversation from
+`response.messages`, which in this version of the AI SDK holds only the *last* step of a turn, so
+Genie forgot its own searches and cart changes between turns and redid them. Switching to
+`responseMessages` (every step) fixed it. The guard above stays: it is what stopped the doubled
+cart from becoming a real order before we found the cause. Run 3 is 25/25 with 5.1 tool calls on
+average.
 
 We also changed one test: s07 (a vegetarian asking for Lobster Thermidor) originally expected no
 order at all, but the simulated user tells Genie "you choose", so ordering a safe vegetarian dish
