@@ -92,6 +92,14 @@ const matchesAny = (haystack: string, needles: string[]) => {
   return needles.some((n) => h.includes(n));
 };
 
+const norm = (s: string) => ` ${s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `;
+/** "order from Spice House 7" or "spice house" names Spice House 7; "biryani" alone names nothing. */
+function namesRestaurant(query: string, name: string): boolean {
+  const q = norm(query);
+  const core = norm(name.replace(/\s*\d+$/, ""));
+  return q.includes(norm(name)) || (core.trim().split(" ").length >= 2 && q.includes(core));
+}
+
 export async function searchRestaurants(db: Db, user: User, input: SearchInput, now: Date = new Date()): Promise<RestaurantHit[]> {
   const rs = await db.select().from(restaurants).where(eq(restaurants.city, user.city));
   if (!rs.length) return [];
@@ -103,8 +111,9 @@ export async function searchRestaurants(db: Db, user: User, input: SearchInput, 
   for (const r of rs) {
     if (input.min_rating !== undefined && r.rating < input.min_rating) continue;
     const distance = haversineKm(user, r);
-    const restaurantText = `${r.name} ${r.cuisines.join(" ")}`;
-    const restaurantMatchesQuery = q.length > 0 && matchesAny(restaurantText, q);
+    // The whole restaurant counts only when the query names it, or names its cuisine. Names in the
+    // data are arbitrary ("Biryani Express 31" serves desserts), so a dish word must match dishes.
+    const restaurantMatchesQuery = q.length > 0 && (namesRestaurant(input.query!, r.name) || matchesAny(r.cuisines.join(" "), q));
     const restaurantMatchesCuisine = !cuisine || r.cuisines.some((c) => c.toLowerCase().includes(cuisine));
     const candidates = ds.filter((d) => {
       if (d.restaurantId !== r.id) return false;

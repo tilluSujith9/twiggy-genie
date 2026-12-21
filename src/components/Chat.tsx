@@ -3,11 +3,12 @@ import { useChat } from "@ai-sdk/react";
 import { getToolOrDynamicToolName, isToolUIPart } from "ai";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CartTicket, type CartView, type OrderView } from "./CartTicket";
-import { ToolTrace } from "./ToolTrace";
+import { GenieMark } from "./GenieMark";
+import { Steps } from "./ToolTrace";
 import { MicButton, speak } from "./Voice";
 import { NearYou } from "./NearYou";
 import { activeOrder } from "./orders";
-import { readTurn } from "./turn";
+import { quickReplies, readTurn } from "./turn";
 import { Blocks, ConfirmCard, DishCards } from "./TurnExtras";
 
 type Profile = { name: string | null; city: string; diet: string; allergens: string[]; budget: number | null };
@@ -109,6 +110,11 @@ export function Chat({ user }: { user: Profile }) {
 
   const [listening, setListening] = useState(false);
 
+  const lastGenie = [...messages].reverse().find((m) => m.role === "assistant");
+  const lastExtras = lastGenie ? readTurn(lastGenie.parts as never) : null;
+  const placedNow = !!lastGenie?.parts.some((p) => isToolUIPart(p) && getToolOrDynamicToolName(p as never) === "place_order" && (p as { output?: { structuredContent?: { order_id?: string } } }).output?.structuredContent?.order_id);
+  const quick = lastExtras && messages[messages.length - 1]?.role === "assistant" ? quickReplies({ dishes: lastExtras.dishes, preview: lastExtras.preview, placed: placedNow }) : [];
+
   function send(text: string) {
     if (!text.trim() || busy) return;
     void sendMessage({ text });
@@ -119,16 +125,18 @@ export function Chat({ user }: { user: Profile }) {
     <div className="genie">
       <header className="genie-head">
         <div className="genie-title">
-          <h1>Genie</h1>
+          <h1><GenieMark size={36} busy={busy} /> Genie</h1>
           <div className="genie-links">
           <label className="read-aloud"><input type="checkbox" role="switch" className="switch" checked={readAloud} onChange={(e) => setReadAloud(e.target.checked)} /> Read replies aloud</label>
           <a href="/account">Account</a>
           </div>
         </div>
-        <p>
-          {DIET_LABEL[user.diet]}
-          {user.allergens.length ? `, no ${user.allergens.join(", ")}` : ""}{user.budget !== null ? `, usually under ₹${user.budget}` : ""}, delivering in {user.city[0].toUpperCase() + user.city.slice(1)}
-        </p>
+        <ul className="profile" aria-label="What Genie knows about you">
+          <li className="profile-diet">{DIET_LABEL[user.diet]}</li>
+          {user.allergens.map((a) => <li key={a} className="profile-no">no {a}</li>)}
+          {user.budget !== null && <li>under ₹{user.budget}</li>}
+          <li>{user.city[0].toUpperCase() + user.city.slice(1)}</li>
+        </ul>
       </header>
 
       <main className="thread" aria-live="polite">
@@ -146,14 +154,20 @@ export function Chat({ user }: { user: Profile }) {
         {messages.map((m, idx) => {
           const extras = m.role === "assistant" ? readTurn(m.parts as never) : null;
           const latest = idx === messages.length - 1 && !busy;
+          const live = idx === messages.length - 1 && busy;
           const preview = extras?.preview;
+          if (m.role === "user")
+            return (
+              <div key={m.id} className="turn turn-user">
+                {m.parts.map((part, i) => (part.type === "text" && part.text.trim() ? <p key={i} className="bubble">{part.text}</p> : null))}
+              </div>
+            );
           return (
-            <div key={m.id} className={`turn turn-${m.role}`}>
-              {m.parts.map((part, i) => {
-                if (part.type === "text" && part.text.trim()) return <p key={i} className="bubble"><Rich text={part.text} /></p>;
-                if (isToolUIPart(part)) return <ToolTrace key={i} part={part} />;
-                return null;
-              })}
+            <div key={m.id} className="turn turn-assistant">
+              <GenieMark size={30} busy={live} />
+              <div className="turn-body">
+              <Steps parts={m.parts.filter(isToolUIPart)} live={live} />
+              {m.parts.map((part, i) => (part.type === "text" && part.text.trim() ? <p key={i} className="bubble"><Rich text={part.text} /></p> : null))}
               {extras && <Blocks blocks={extras.blocked} />}
               {extras && <DishCards dishes={extras.dishes} active={latest} onAdd={(d) => send(`Add 1 x ${d.name} (${d.dish_id}) from ${d.restaurant_name}`)} />}
               {preview && (
@@ -164,17 +178,23 @@ export function Chat({ user }: { user: Profile }) {
                   onChange={() => inputRef.current?.focus()}
                 />
               )}
+              </div>
             </div>
           );
         })}
         {notes.map((n, i) => (
           <p key={`n${i}`} className="status-note">{n}</p>
         ))}
-        {status === "submitted" && <p className="thinking"><span className="steam" aria-hidden="true"><i /><i /><i /></span>Genie is checking the kitchen…</p>}
+        {status === "submitted" && <p className="thinking"><GenieMark size={30} busy /><span className="steam" aria-hidden="true"><i /><i /><i /></span>Genie is checking the kitchen…</p>}
         {error && <p className="form-error" role="alert">Genie couldn't answer: {error.message.replace(/\.$/, "")}. Send your message again.</p>}
         <div ref={end} />
       </main>
 
+      {!busy && quick.length > 0 && (
+        <div className="quick" aria-label="Quick replies">
+          {quick.map((q) => <button key={q} type="button" onClick={() => send(q)}>{q}</button>)}
+        </div>
+      )}
       <form className="composer" onSubmit={(e) => (e.preventDefault(), send(input))}>
         <label htmlFor="msg" className="sr-only">Message Genie</label>
         <input id="msg" ref={inputRef} value={input} onChange={(e) => setInput(e.target.value)} placeholder={listening ? "Listening… press ✕ when you're done" : "Ask for a dish, a cuisine or a mood"} autoComplete="off" />

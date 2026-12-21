@@ -1,6 +1,31 @@
 "use client";
 import { cuisineOfDish, FoodArt } from "./FoodArt";
+import { SlideToConfirm } from "./SlideToConfirm";
 import type { Block, DishCard, Preview } from "./turn";
+
+/** The plate flies from the card into the receipt (or the cart bar on a phone). */
+function flyToCart(from: Element | null) {
+  if (!from || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const target = [...document.querySelectorAll(".ticket, .ticket-bar")].find((el) => el.getBoundingClientRect().width > 0 && getComputedStyle(el).display !== "none");
+  if (!target) return;
+  const a = from.getBoundingClientRect();
+  const b = target.getBoundingClientRect();
+  const clone = from.cloneNode(true) as HTMLElement;
+  Object.assign(clone.style, { position: "fixed", left: `${a.left}px`, top: `${a.top}px`, width: `${a.width}px`, height: `${a.height}px`, zIndex: "50", pointerEvents: "none", margin: "0" });
+  document.body.append(clone);
+  const dx = b.left + b.width / 2 - (a.left + a.width / 2);
+  const dy = b.top + Math.min(60, b.height / 2) - (a.top + a.height / 2);
+  clone
+    .animate(
+      [
+        { transform: "translate(0, 0) scale(1) rotate(0deg)", opacity: 1 },
+        { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 80}px) scale(0.8) rotate(160deg)`, opacity: 1, offset: 0.55 },
+        { transform: `translate(${dx}px, ${dy}px) scale(0.25) rotate(300deg)`, opacity: 0.3 },
+      ],
+      { duration: 750, easing: "cubic-bezier(0.45, 0, 0.55, 1)" },
+    )
+    .finished.then(() => clone.remove(), () => clone.remove());
+}
 
 const SPICE = ["Not spicy", "Mild", "Medium", "Spicy", "Hot", "Very hot"];
 
@@ -21,7 +46,7 @@ export function DishCards({ dishes, onAdd, active }: { dishes: DishCard[]; onAdd
     <ul className="dishes" aria-label="Suggested dishes">
       {dishes.map((d, i) => (
         <li key={d.dish_id} className="dish" style={{ "--i": i } as React.CSSProperties}>
-          <FoodArt cuisine={cuisineOfDish(d.name)} size={60} className="dish-art" />
+          <FoodArt cuisine={cuisineOfDish(d.name)} size={84} className="dish-art" />
           <div className="dish-top">
             <DietMark diet={d.diet_type} />
             {d.jain && <span className="dish-tag">Jain</span>}
@@ -35,7 +60,7 @@ export function DishCards({ dishes, onAdd, active }: { dishes: DishCard[]; onAdd
           <div className="dish-bottom">
             <strong>₹{d.price}</strong>
             {active && (
-              <button type="button" onClick={() => onAdd(d)} aria-label={`Add ${d.name}`}>
+              <button type="button" onClick={(e) => { flyToCart(e.currentTarget.closest(".dish")?.querySelector(".dish-art") ?? null); onAdd(d); }} aria-label={`Add ${d.name}`}>
                 Add
               </button>
             )}
@@ -50,6 +75,7 @@ export function ConfirmCard({ preview, active, onConfirm, onChange }: { preview:
   const { cart } = preview;
   return (
     <section className={`confirm ${active ? "" : "confirm-old"}`} aria-label="Order preview">
+      <p className="confirm-head"><span>Your order</span><span>Waiting for your yes</span></p>
       <p className="confirm-title">{cart.restaurant_name}</p>
       <ul>
         {cart.items.map((i) => (
@@ -69,9 +95,7 @@ export function ConfirmCard({ preview, active, onConfirm, onChange }: { preview:
       {preview.over_budget && !preview.high_value && <p className="confirm-warn">This is over your usual budget.</p>}
       {active ? (
         <div className="confirm-actions">
-          <button type="button" className="primary" onClick={onConfirm}>
-            Place order ₹{cart.total}
-          </button>
+          <SlideToConfirm label={`Place order ₹${cart.total}`} onConfirm={onConfirm} />
           <button type="button" className="ghost" onClick={onChange}>
             Change something
           </button>

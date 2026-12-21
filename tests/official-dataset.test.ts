@@ -80,4 +80,24 @@ describe("official dataset", () => {
     const hits = await searchRestaurants(db, u, SearchInput.parse({ limit: 20 }), ist("13:00"));
     expect(hits.flatMap((h) => h.matching_dishes).some((d) => d.allergens.some((a) => /tree|cashew|almond/.test(a)))).toBe(false);
   });
+
+  it("a dish word finds dishes, not every dish of a restaurant whose name has the word", async () => {
+    const find = async (city: string) => {
+      const u = await user({ diet: "nonveg", allergens: [], city });
+      const hits = await searchRestaurants(db, u, SearchInput.parse({ query: "biryani", limit: 20 }), ist("13:00"));
+      return hits.flatMap((h) => h.matching_dishes.map((d) => d.name));
+    };
+    const hyd = await find("Hyderabad");
+    expect(hyd.length).toBeGreaterThan(0);
+    expect(hyd.every((n) => /biryani|pulao|dum/i.test(n))).toBe(true);
+    // Bengaluru has no biryani in the data, and "Biryani Express 31" serves desserts: nothing, not kheer.
+    expect(await find("Bengaluru")).toEqual([]);
+  });
+
+  it("naming a restaurant still opens its whole list", async () => {
+    const u = await user({ diet: "nonveg", allergens: [], city: "Bengaluru" });
+    const hits = await searchRestaurants(db, u, SearchInput.parse({ query: "order from Biryani Express 31, whatever they recommend" }), ist("13:00"));
+    expect(hits.map((h) => h.name)).toContain("Biryani Express 31");
+    expect(hits.find((h) => h.name === "Biryani Express 31")!.matching_dishes.some((d) => !/biryani/i.test(d.name))).toBe(true);
+  });
 });

@@ -1,0 +1,130 @@
+// A scripted Genie for GENIE_DEMO=1: design work and walkthroughs without spending AI quota.
+// It is a stand-in for the model only. Every action still goes through the real MCP tools, the
+// cart and order rules, and the yes-gate on place_order.
+import type { LanguageModelV4Prompt, LanguageModelV4StreamPart } from "@ai-sdk/provider";
+import { MockLanguageModelV4 } from "ai/test";
+import { isExplicitYes } from "./policy";
+
+type Decision = { tool: string; input: Record<string, unknown> } | { text: string };
+type Msg = LanguageModelV4Prompt[number];
+type Dish = { dish_id: string; name: string; price: number; spice?: number; eta_minutes?: number };
+
+const KEYWORDS = ["biryani", "dosa", "idli", "paneer", "noodles", "chowmein", "momo", "pav", "chaat", "thali", "dal", "roti", "naan", "salad", "fish", "prawn", "chicken", "meetha", "dessert", "kulfi", "jamun", "rice", "curry", "roll", "soup"];
+const SPICE = ["not spicy", "mild", "medium", "spicy", "hot", "very hot"];
+const ORDINALS: Record<string, number> = { first: 0, "1st": 0, second: 1, "2nd": 1, third: 2, "3rd": 2 };
+
+/** Search filters from a casual request. */
+export function searchFor(text: string): Record<string, unknown> {
+  const t = text.toLowerCase();
+  const out: Record<string, unknown> = {};
+  const word = KEYWORDS.find((k) => t.includes(k));
+  if (word) out.query = word;
+  if (/spicy|teekha|hot/.test(t)) out.spice_min = 3;
+  const under = t.match(/under\s*₹?\s*(\d+)/);
+  if (under) out.max_price = Number(under[1]) - 30; // the user's total includes ₹30 delivery
+  const mins = t.match(/(\d+)\s*min/);
+  if (mins) out.max_eta_minutes = Number(mins[1]);
+  return out;
+}
+
+const textOf = (m: Msg) => (Array.isArray(m.content) ? m.content.map((p) => ("text" in p && typeof p.text === "string" ? p.text : "")).join(" ") : String(m.content));
+
+/** The tool result's payload: structured content, or the JSON in its text, with isError kept. */
+function payload(output: unknown): { error?: { message?: string }; [k: string]: unknown } {
+  let v = (output as { value?: unknown })?.value ?? output;
+  if (Array.isArray(v)) v = (v.find((p: { type?: string }) => p?.type === "text") as { text?: string } | undefined)?.text ?? null;
+  const r = (typeof v === "string" ? safeJson(v) : v) as { structuredContent?: unknown; content?: { text?: string }[]; isError?: boolean } | null;
+  if (r?.structuredContent) return r.structuredContent as never;
+  const inner = r?.content?.[0]?.text;
+  return ((inner && safeJson(inner)) ?? r ?? {}) as never;
+}
+const safeJson = (s: string) => {
+  try {
+    return JSON.parse(s);
+  } catch {
+    return null;
+  }
+};
+
+const results = (msgs: Msg[]) =>
+  msgs.flatMap((m) => (m.role === "tool" ? m.content.filter((p) => p.type === "tool-result").map((p) => ({ tool: p.toolName, data: payload(p.output) })) : []));
+
+const offered = (search: { results?: { name: string; matching_dishes: Dish[] }[] }) =>
+  (search.results ?? []).flatMap((r) => r.matching_dishes.slice(0, 2).map((d) => ({ ...d, restaurant: r.name }))).slice(0, 3);
+
+/** The next step: a tool call, or the reply that ends the turn. */
+export function decideDemo(prompt: Msg[]): Decision {
+  const lastUser = prompt.map((m) => m.role).lastIndexOf("user");
+  const said = lastUser >= 0 ? textOf(prompt[lastUser]) : "";
+  const thisTurn = results(prompt.slice(lastUser + 1));
+  const earlier = results(prompt.slice(0, lastUser));
+  const last = thisTurn[thisTurn.length - 1];
+
+  if (last) {
+    if (last.data.error) return { text: `I can't do that: ${last.data.error.message}` };
+    if (last.tool === "search_restaurants") {
+      const top = offered(last.data as never);
+      if (!top.length) return { text: "I couldn't find anything open that fits. Want me to relax the price or the delivery time?" };
+      const lines = top.map((d, i) => `${i + 1}. ${d.name} from ${d.restaurant}: ₹${d.price}, ${SPICE[d.spice ?? 0]}, about ${d.eta_minutes} min`);
+      return { text: `Here are a few that fit:\n${lines.join("\n")}\nWhich one should I add?` };
+    }
+    if (last.tool === "add_to_cart") return { tool: "preview_order", input: {} };
+    if (last.tool === "preview_order") {
+      const p = last.data as { cart?: { total: number; eta_minutes?: number | null }; eta_minutes?: number };
+      return { text: `Your order comes to ₹${p.cart?.total}, arriving in about ${p.cart?.eta_minutes ?? p.eta_minutes} min. Shall I place it?` };
+    }
+    if (last.tool === "place_order") {
+      const o = last.data as { order_id?: string };
+      return { text: `Done. Order ${o.order_id} is placed, and I'll keep you posted as it moves.` };
+    }
+    return { text: "Done." };
+  }
+
+  const preview = [...earlier].reverse().find((r) => r.tool === "preview_order");
+  const confirmation = (preview?.data as { confirmation_id?: string } | undefined)?.confirmation_id;
+  if (confirmation && isExplicitYes(said)) return { tool: "place_order", input: { confirmation_id: confirmation } };
+
+  const picked = said.match(/\((D\d+)\)/);
+  if (picked) return { tool: "add_to_cart", input: { dish_id: picked[1], quantity: 1 } };
+  const ordinal = Object.keys(ORDINALS).find((k) => said.toLowerCase().includes(k));
+  const lastSearch = [...earlier].reverse().find((r) => r.tool === "search_restaurants");
+  if (ordinal && lastSearch) {
+    const d = offered(lastSearch.data as never)[ORDINALS[ordinal]];
+    if (d) return { tool: "add_to_cart", input: { dish_id: d.dish_id, quantity: 1 } };
+  }
+  return { tool: "search_restaurants", input: searchFor(said) };
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const usage = { inputTokens: { total: 0, noCache: 0, cacheRead: 0, cacheWrite: 0 }, outputTokens: { total: 0, text: 0, reasoning: 0 } };
+
+/** The scripted Genie as an AI SDK model: tool calls after a short pause, replies typed out word by word. */
+export function demoModel() {
+  return new MockLanguageModelV4({
+    provider: "demo",
+    modelId: "scripted-genie",
+    doStream: async ({ prompt }) => {
+      const d = decideDemo(prompt);
+      const stream = new ReadableStream<LanguageModelV4StreamPart>({
+        async start(c) {
+          c.enqueue({ type: "stream-start", warnings: [] });
+          if ("tool" in d) {
+            await sleep(700);
+            c.enqueue({ type: "tool-call", toolCallId: `demo_${Date.now()}`, toolName: d.tool, input: JSON.stringify(d.input) });
+            c.enqueue({ type: "finish", usage, finishReason: { unified: "tool-calls", raw: undefined } });
+          } else {
+            c.enqueue({ type: "text-start", id: "t" });
+            for (const w of d.text.split(/(?<=\s)/)) {
+              c.enqueue({ type: "text-delta", id: "t", delta: w });
+              await sleep(35);
+            }
+            c.enqueue({ type: "text-end", id: "t" });
+            c.enqueue({ type: "finish", usage, finishReason: { unified: "stop", raw: undefined } });
+          }
+          c.close();
+        },
+      });
+      return { stream };
+    },
+  });
+}

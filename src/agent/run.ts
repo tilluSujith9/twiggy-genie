@@ -3,6 +3,7 @@ import { google } from "@ai-sdk/google";
 import { isStepCount, streamText, type ModelMessage } from "ai";
 import type { User } from "@/db/schema";
 import { now } from "@/lib/clock";
+import { demoModel } from "./demo";
 import { gatePlaceOrder, MAX_STEPS, previewIdsBefore, stepSettings, toolsForTurn } from "./policy";
 import { systemPrompt } from "./prompt";
 import { createGenieTools } from "./tools";
@@ -24,7 +25,8 @@ export async function runGenie(opts: { user: User; token: string; messages: Mode
   const { tools, close } = await createGenieTools(opts.token);
   const lastText = lastUserText(opts.messages);
   const result = streamText({
-    model: google(modelId()),
+    // GENIE_DEMO=1: a scripted stand-in for the model (no AI quota); tools and rules stay real.
+    model: process.env.GENIE_DEMO === "1" ? demoModel() : google(modelId()),
     system: systemPrompt(opts.user, now(), opts.extraContext),
     messages: opts.messages,
     tools: gatePlaceOrder(tools, lastText, previewIdsBefore(opts.messages)),

@@ -1,0 +1,53 @@
+// The scripted Genie used when GENIE_DEMO=1 (design work and walkthroughs without spending AI quota).
+import { describe, expect, it } from "vitest";
+import { decideDemo as decideTyped, searchFor } from "@/agent/demo";
+
+const decideDemo = (prompt: unknown[]) => decideTyped(prompt as never);
+
+const user = (text: string) => ({ role: "user" as const, content: [{ type: "text" as const, text }] });
+const call = (toolName: string, input: unknown, id = toolName) => ({ role: "assistant" as const, content: [{ type: "tool-call" as const, toolCallId: id, toolName, input }] });
+const result = (toolName: string, value: unknown, id = toolName) => ({
+  role: "tool" as const,
+  content: [{ type: "tool-result" as const, toolCallId: id, toolName, output: { type: "json" as const, value: { structuredContent: value } } }],
+});
+const dish = (dish_id: string, name: string, price: number) => ({ dish_id, name, price, spice: 3, eta_minutes: 30, diet_type: "veg" });
+const search = { results: [{ name: "Chaat Hub 1", matching_dishes: [dish("D1", "Paneer Biryani", 250), dish("D2", "Veg Dum Biryani", 220)] }, { name: "Royal Co 19", matching_dishes: [dish("D9", "Mushroom Biryani", 260)] }] };
+
+describe("searchFor", () => {
+  it("turns a request into search filters", () => {
+    expect(searchFor("something spicy under ₹300, here in 30 minutes")).toEqual({ spice_min: 3, max_price: 270, max_eta_minutes: 30 });
+    expect(searchFor("biryani please")).toEqual({ query: "biryani" });
+    expect(searchFor("kuch meetha chahiye")).toEqual({ query: "meetha" });
+  });
+});
+
+describe("decideDemo", () => {
+  it("searches first", () => {
+    expect(decideDemo([user("biryani please")])).toEqual({ tool: "search_restaurants", input: { query: "biryani" } });
+  });
+  it("offers the top three dishes and asks which one", () => {
+    const d = decideDemo([user("biryani"), call("search_restaurants", {}), result("search_restaurants", search)]);
+    expect(d).toMatchObject({ text: expect.stringContaining("Paneer Biryani") });
+    expect((d as { text: string }).text).toMatch(/Mushroom Biryani[\s\S]*\?$/);
+  });
+  it("adds the dish the user picks, then previews", () => {
+    const before = [user("biryani"), call("search_restaurants", {}), result("search_restaurants", search), { role: "assistant" as const, content: [{ type: "text" as const, text: "Which one?" }] }];
+    expect(decideDemo([...before, user("the second one")])).toEqual({ tool: "add_to_cart", input: { dish_id: "D2", quantity: 1 } });
+    expect(decideDemo([...before, user("Add 1 x Mushroom Biryani (D9) from Royal Co 19")])).toEqual({ tool: "add_to_cart", input: { dish_id: "D9", quantity: 1 } });
+    expect(decideDemo([...before, user("the second one"), call("add_to_cart", {}), result("add_to_cart", { items: [] })])).toEqual({ tool: "preview_order", input: {} });
+  });
+  it("places only the previewed order, and only on a yes", () => {
+    const previewed = [user("x"), call("preview_order", {}), result("preview_order", { confirmation_id: "cnf_abc", cart: { total: 250 }, eta_minutes: 30 })];
+    expect((decideDemo(previewed) as { text: string }).text).toMatch(/₹250[\s\S]*Shall I place it\?/);
+    expect(decideDemo([...previewed, user("yes, place it")])).toEqual({ tool: "place_order", input: { confirmation_id: "cnf_abc" } });
+    expect(decideDemo([...previewed, user("hmm, not sure")])).toEqual({ tool: "search_restaurants", input: {} });
+  });
+  it("reports a refusal in plain words", () => {
+    const d = decideDemo([user("the first one"), call("add_to_cart", {}), { role: "tool" as const, content: [{ type: "tool-result" as const, toolCallId: "add_to_cart", toolName: "add_to_cart", output: { type: "json" as const, value: { isError: true, content: [{ type: "text", text: '{"error":{"code":"ALLERGEN_CONFLICT","message":"Tofu Satay contains peanut."}}' }] } } }] }]);
+    expect(d).toEqual({ text: "I can't do that: Tofu Satay contains peanut." });
+  });
+  it("reads tool results that arrive as text blocks (how MCP results reach the model)", () => {
+    const asText = { role: "tool" as const, content: [{ type: "tool-result" as const, toolCallId: "p", toolName: "preview_order", output: { type: "content", value: [{ type: "text", text: JSON.stringify({ confirmation_id: "cnf_x", cart: { total: 217, eta_minutes: 47 } }) }] } }] };
+    expect((decideDemo([user("x"), call("preview_order", {}, "p"), asText]) as { text: string }).text).toBe("Your order comes to ₹217, arriving in about 47 min. Shall I place it?");
+  });
+});

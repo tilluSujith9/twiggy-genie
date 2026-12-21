@@ -63,3 +63,11 @@ function offered(dishes: DishCard[], said: string): DishCard[] {
   const picked = named.filter((x) => !seen.has(x.d.dish_id) && seen.add(x.d.dish_id)).map((x) => x.d);
   return (picked.length ? picked : dishes).slice(0, 4);
 }
+
+/** One-tap replies above the input, fitted to where the conversation is. */
+export function quickReplies(state: { dishes: DishCard[]; preview: Preview | null; placed: boolean }): string[] {
+  if (state.placed) return ["Where is my order?", "Order something else"];
+  if (state.preview) return ["Make it two", "Something cheaper instead"];
+  if (state.dishes.length > 1) return ["The first one", "Something cheaper", "Less spicy"];
+  return [];
+}
