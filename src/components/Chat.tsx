@@ -97,7 +97,7 @@ export function Chat({ user }: { user: Profile }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status]);
 
-  const sendSpoken = useCallback((t: string) => send(t), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [listening, setListening] = useState(false);
 
   function send(text: string) {
     if (!text.trim() || busy) return;
@@ -166,8 +166,19 @@ export function Chat({ user }: { user: Profile }) {
 
       <form className="composer" onSubmit={(e) => (e.preventDefault(), send(input))}>
         <label htmlFor="msg" className="sr-only">Message Genie</label>
-        <input id="msg" ref={inputRef} value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask for a dish, a cuisine or a mood" autoComplete="off" />
-        <MicButton onText={sendSpoken} disabled={busy} />
+        <input id="msg" ref={inputRef} value={input} onChange={(e) => setInput(e.target.value)} placeholder={listening ? "Listening… press ✕ when you're done" : "Ask for a dish, a cuisine or a mood"} autoComplete="off" />
+        <MicButton
+          typed={input}
+          onText={(t) => {
+            setListening(true);
+            setInput(t);
+          }}
+          onStop={() => {
+            setListening(false);
+            inputRef.current?.focus();
+          }}
+          disabled={busy}
+        />
         <button className="primary" disabled={busy || !input.trim()}>Send</button>
       </form>
 
