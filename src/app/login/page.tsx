@@ -1,9 +1,10 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { FoodArt } from "@/components/FoodArt";
 
 const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"];
-const ALLERGENS = ["peanut", "nut", "dairy", "gluten", "egg", "soy", "shellfish", "sesame"];
+const ALLERGENS = ["peanut", "tree nut", "dairy", "gluten", "egg", "soy", "shellfish", "sesame"];
 const DIETS = [
   ["veg", "Vegetarian"],
   ["jain", "Jain"],
@@ -34,7 +35,7 @@ export default function LoginPage() {
               city: f.get("city"),
               diet: f.get("diet"),
               allergens: f.getAll("allergens"),
-              budget: Number(f.get("budget")),
+              budget: f.get("budget") ? Number(f.get("budget")) : undefined,
             },
           };
     const res = await fetch(`/api/auth/${mode}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
@@ -45,10 +46,18 @@ export default function LoginPage() {
 
   return (
     <main className="auth">
-      <div className="auth-intro">
-        <h1>Twiggy Genie</h1>
-        <p>Tell Genie what you feel like eating. It knows your diet and allergies, and it never orders without your yes.</p>
-      </div>
+      <section className="auth-intro">
+        <FoodArt cuisine="North Indian" size={520} className="auth-thali" />
+        <div className="auth-copy">
+          <h1>Twiggy Genie</h1>
+          <p>Tell Genie what you feel like eating. It knows your diet and allergies, and it never orders without your yes.</p>
+        </div>
+        <div className="demo" aria-label="Example conversation">
+          <p className="demo-user">Something spicy under ₹300, no peanuts</p>
+          <p className="demo-genie">Pav Bhaji (Combo) from Urban Co 37: hot, veg, peanut-free, ₹170 + ₹30 delivery. Shall I place it?</p>
+          <p className="demo-confirm"><span>Place order ₹200</span></p>
+        </div>
+      </section>
       <form className="auth-form" onSubmit={submit}>
         <div className="auth-tabs" role="tablist">
           <button type="button" role="tab" aria-selected={mode === "login"} onClick={() => setMode("login")}>Log in</button>
@@ -66,18 +75,18 @@ export default function LoginPage() {
               <label>City
                 <select name="city" defaultValue="Bengaluru">{CITIES.map((c) => <option key={c}>{c}</option>)}</select>
               </label>
-              <label>Usual budget (₹)<input name="budget" type="number" min={50} defaultValue={400} required /></label>
+              <label>Usual budget (₹)<input name="budget" type="number" min={50} placeholder="No limit" /></label>
             </div>
             <fieldset>
               <legend>Diet</legend>
               {DIETS.map(([v, l]) => (
-                <label key={v} className="choice"><input type="radio" name="diet" value={v} defaultChecked={v === "veg"} />{l}</label>
+                <label key={v} className="chip"><input type="radio" name="diet" value={v} defaultChecked={v === "veg"} />{l}</label>
               ))}
             </fieldset>
             <fieldset>
               <legend>Allergies</legend>
               {ALLERGENS.map((a) => (
-                <label key={a} className="choice"><input type="checkbox" name="allergens" value={a} />{a === "nut" ? "tree nuts" : a}</label>
+                <label key={a} className="chip"><input type="checkbox" name="allergens" value={a} />{a === "tree nut" ? "tree nuts" : a}</label>
               ))}
             </fieldset>
           </>

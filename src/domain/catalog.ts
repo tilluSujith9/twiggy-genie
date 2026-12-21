@@ -5,18 +5,18 @@ import { dishes, restaurants, type Dish, type Restaurant, type User } from "@/db
 import { DomainError } from "./errors";
 import { etaMinutes, haversineKm } from "./geo";
 import { checkDish, sanitiseUntrusted } from "./guardrails";
-import { isOpen } from "./hours";
+import { restaurantOpen } from "./hours";
 import { expandTerms } from "./synonyms";
 
 export const SearchInput = z.object({
   query: z.string().max(100).optional().describe("Free text matched against dish, cuisine and restaurant names"),
   cuisine: z.string().max(50).optional(),
   veg_only: z.boolean().optional(),
-  max_price: z.number().int().positive().optional().describe("Max price per dish in rupees"),
+  max_price: z.number().int().positive().optional().describe("Max price per dish in rupees. A user's \"under ₹X\" is the total they pay, which includes ₹30 delivery: pass X - 30 for one dish (and divide by the quantity for several)."),
   min_rating: z.number().min(0).max(5).optional(),
   max_eta_minutes: z.number().int().positive().optional(),
-  spice_min: z.number().int().min(0).max(3).optional().describe("0 none, 1 mild, 2 medium, 3 hot"),
-  spice_max: z.number().int().min(0).max(3).optional(),
+  spice_min: z.number().int().min(0).max(5).optional().describe("0 none, 1 mild, 2 medium, 3 spicy, 4 hot, 5 very hot. \"Spicy\" usually means spice_min 3."),
+  spice_max: z.number().int().min(0).max(5).optional().describe("Same 0-5 scale. \"Not too spicy\" usually means spice_max 2."),
   limit: z.number().int().min(1).max(20).default(10),
 });
 export type SearchInput = z.infer<typeof SearchInput>;
@@ -76,7 +76,7 @@ export function restaurantView(r: Restaurant, user: Pick<User, "lat" | "lng">, p
     cuisines: r.cuisines,
     rating: r.rating,
     area: r.area,
-    is_open: isOpen(r.opensAt, r.closesAt, now),
+    is_open: restaurantOpen(r, now),
     hours: `${r.opensAt}-${r.closesAt} IST`,
     distance_km: Math.round(distance * 10) / 10,
     eta_minutes: etaMinutes(prepMinutes, distance),

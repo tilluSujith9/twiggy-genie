@@ -10,7 +10,7 @@ type Raw = Record<string, unknown>;
 
 export function normaliseAllergen(s: string): string {
   // "Gluten (wheat)" -> gluten, "sesame seeds" -> sesame, "Peanuts" -> peanut
-  const a = s.toLowerCase().replace(/\(.*?\)/g, " ").replace(/\bseeds?\b/g, " ").replace(/\s+/g, " ").trim();
+  const a = s.toLowerCase().replace(/_/g, " ").replace(/\(.*?\)/g, " ").replace(/\bseeds?\b/g, " ").replace(/\s+/g, " ").trim();
   if (a.endsWith("ss") || a.length <= 3) return a;
   return a.endsWith("s") ? a.slice(0, -1) : a;
 }
@@ -39,7 +39,7 @@ const SPICE_WORDS: Record<string, number> = { none: 0, mild: 1, low: 1, medium: 
 
 function spice(v: unknown): number {
   if (typeof v === "string" && v.trim().toLowerCase() in SPICE_WORDS) return SPICE_WORDS[v.trim().toLowerCase()];
-  return Math.max(0, Math.min(3, Math.round(num(v))));
+  return Math.max(0, Math.min(5, Math.round(num(v))));
 }
 
 const MEAT = /\b(chicken|mutton|lamb|goat|beef|pork|bacon|ham|keema|fish|prawns?|shrimps?|crab|lobster|squid|seafood|surmai|bombil|pomfret|meat)\b/i;
@@ -78,6 +78,19 @@ export function parseHours(v: unknown, fallback: string): string {
   return `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
 }
 
+/** Opening hours from separate fields, or one "10:00-23:00" range (the official dataset). */
+function hours(raw: Raw): { opensAt: string; closesAt: string } {
+  const range = pick(raw, ["open_hours", "hours", "opening_hours"]);
+  if (typeof range === "string" && range.includes("-")) {
+    const [o, c] = range.split("-").map((s) => s.trim());
+    return { opensAt: parseHours(o, "00:00"), closesAt: parseHours(c, "23:59") };
+  }
+  return {
+    opensAt: parseHours(pick(raw, ["opens_at", "open_time", "opening_time"]), "00:00"),
+    closesAt: parseHours(pick(raw, ["closes_at", "close_time", "closing_time"]), "23:59"),
+  };
+}
+
 export function mapRestaurant(raw: Raw): NewRestaurant {
   return {
     id: String(pick(raw, ["id", "restaurant_id"])),
@@ -88,8 +101,8 @@ export function mapRestaurant(raw: Raw): NewRestaurant {
     lng: num(pick(raw, ["lng", "lon", "longitude"])),
     cuisines: list(pick(raw, ["cuisines", "cuisine"])),
     rating: num(pick(raw, ["rating"]), 0),
-    opensAt: parseHours(pick(raw, ["opens_at", "open_time", "opening_time"]), "00:00"),
-    closesAt: parseHours(pick(raw, ["closes_at", "close_time", "closing_time"]), "23:59"),
+    ...hours(raw),
+    isOpenFlag: pick(raw, ["is_open", "open"]) === undefined ? true : bool(pick(raw, ["is_open", "open"])),
     description: (pick(raw, ["description", "about"]) as string | undefined) ?? null,
   };
 }

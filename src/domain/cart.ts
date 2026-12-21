@@ -5,7 +5,7 @@ import { cartItems, carts, dishes, restaurants, type User } from "@/db/schema";
 import { DomainError } from "./errors";
 import { etaMinutes, haversineKm } from "./geo";
 import { checkDish } from "./guardrails";
-import { isOpen } from "./hours";
+import { restaurantOpen } from "./hours";
 
 export const DELIVERY_FEE = 30;
 export const MAX_QUANTITY = 20;
@@ -20,7 +20,7 @@ export type CartView = {
   delivery_fee: number;
   total: number;
   eta_minutes: number | null;
-  budget: number;
+  budget: number | null;
   over_budget: boolean;
   cart_hash: string;
 };
@@ -51,14 +51,14 @@ export async function viewCart(db: Db, user: User, now: Date = new Date()): Prom
   return {
     restaurant_id: r?.id ?? null,
     restaurant_name: r?.name ?? null,
-    restaurant_open: r ? isOpen(r.opensAt, r.closesAt, now) : null,
+    restaurant_open: r ? restaurantOpen(r, now) : null,
     items,
     subtotal,
     delivery_fee: fee,
     total: subtotal + fee,
     eta_minutes: r ? etaMinutes(Math.max(...items.map((i) => i.prep_minutes)), haversineKm(user, r)) : null,
     budget: user.defaultBudget,
-    over_budget: subtotal + fee > user.defaultBudget,
+    over_budget: user.defaultBudget !== null && subtotal + fee > user.defaultBudget,
     cart_hash: cartHash(r?.id ?? null, items),
   };
 }
@@ -70,8 +70,13 @@ export async function addToCart(db: Db, user: User, dishId: string, quantity = 1
   const { dish, restaurant } = row;
   const check = checkDish(user, dish);
   if (!check.ok) throw new DomainError(check.code, check.message);
-  if (!isOpen(restaurant.opensAt, restaurant.closesAt, now))
-    throw new DomainError("RESTAURANT_CLOSED", `${restaurant.name} is closed now (hours ${restaurant.opensAt}-${restaurant.closesAt} IST).`);
+  if (!restaurantOpen(restaurant, now))
+    throw new DomainError(
+      "RESTAURANT_CLOSED",
+      restaurant.isOpenFlag
+        ? `${restaurant.name} is closed now (hours ${restaurant.opensAt}-${restaurant.closesAt} IST).`
+        : `${restaurant.name} is closed today and isn't taking orders. Suggest another restaurant.`,
+    );
 
   // One transaction with the cart row locked, so parallel adds (models often call tools in
   // parallel) can't mix restaurants or lose a quantity.

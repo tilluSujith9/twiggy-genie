@@ -1,7 +1,8 @@
 "use client";
+import { cuisineOfDish, FoodArt } from "./FoodArt";
 import type { Block, DishCard, Preview } from "./turn";
 
-const SPICE = ["Not spicy", "Mild", "Medium", "Hot"];
+const SPICE = ["Not spicy", "Mild", "Medium", "Spicy", "Hot", "Very hot"];
 
 /** India's food marks: green square with a dot (veg), brown triangle (non-veg), yellow for egg. */
 function DietMark({ diet }: { diet: DishCard["diet_type"] }) {
@@ -18,8 +19,9 @@ export function DishCards({ dishes, onAdd, active }: { dishes: DishCard[]; onAdd
   if (!dishes.length) return null;
   return (
     <ul className="dishes" aria-label="Suggested dishes">
-      {dishes.map((d) => (
-        <li key={d.dish_id} className="dish">
+      {dishes.map((d, i) => (
+        <li key={d.dish_id} className="dish" style={{ "--i": i } as React.CSSProperties}>
+          <FoodArt cuisine={cuisineOfDish(d.name)} size={60} className="dish-art" />
           <div className="dish-top">
             <DietMark diet={d.diet_type} />
             {d.jain && <span className="dish-tag">Jain</span>}

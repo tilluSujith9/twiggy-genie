@@ -55,7 +55,7 @@ Every tool has typed input and output schemas and returns `structuredContent`. R
 ```bash
 npm install
 cp .env.example .env.local        # add GOOGLE_GENERATIVE_AI_API_KEY (free at aistudio.google.com/apikey)
-npm run db:seed                   # loads data/sample into an embedded Postgres in ./.pglite
+npm run db:seed                   # loads the official dataset (data/twiggy_v1) into ./.pglite
 npm run dev                       # http://localhost:3000
 ```
 

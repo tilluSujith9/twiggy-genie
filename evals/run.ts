@@ -1,9 +1,10 @@
 // End-to-end evals: each intent gets a fresh user from its profile, talks to Genie (Gemini + Twiggy's
 // MCP tools) until an order is placed or Genie stops, and is scored from the database.
-// Usage: npx tsx --env-file=.env.local evals/run.ts [--n 25] [--intents data/sample/intents.json]
+// Usage: npx tsx --env-file=.env.local evals/run.ts [--n 25] [--intents data/twiggy_v1/intents.json]
+// The restaurants and dishes are seeded from the intents file's folder (override with SEED_DIR).
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import type { ModelMessage } from "ai";
 import { createEvalUser, ProfileInput, userFromToken } from "../src/domain/auth";
 import { getDb } from "../src/db/client";
@@ -12,14 +13,17 @@ import { listOrders } from "../src/domain/orders";
 import { modelId, runGenie } from "../src/agent/run";
 import { now, setNow } from "../src/lib/clock";
 import { seed } from "../src/seed/seed";
+import { DELIVERY_FEE } from "../src/domain/cart";
+import { SearchInput, searchRestaurants } from "../src/domain/catalog";
 import { checkOutcome, type EvalIntent, type RunState } from "./checks";
+import { fromOfficial, isOfficial } from "./official";
 
 const arg = (name: string, fallback: string) => {
   const i = process.argv.indexOf(`--${name}`);
   return i > 0 ? process.argv[i + 1] : fallback;
 };
 const N = Number(arg("n", "25"));
-const INTENTS = arg("intents", "data/sample/intents.json");
+const INTENTS = arg("intents", "data/twiggy_v1/intents.json");
 const DELAY_MS = Number(process.env.EVAL_DELAY_MS ?? 3000);
 const MAX_USER_TURNS = 5;
 // Price per 1M tokens in USD, for the cost estimate. Set to your model's list price.
@@ -30,17 +34,24 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 process.env.DATABASE_URL ||= join(tmpdir(), `twiggy-eval-${Date.now()}`);
 setNow(new Date("2026-12-21T13:00:00+05:30")); // lunchtime IST, so opening hours are realistic
 const db = await getDb();
-await seed(db, process.env.SEED_DIR ?? "data/sample");
+await seed(db, process.env.SEED_DIR ?? dirname(INTENTS));
 const dishFacts = Object.fromEntries((await db.select().from(dishesTable)).map((d) => [d.id, d]));
 const ONLY = arg("only", "").split(",").filter(Boolean);
-const intents = (JSON.parse(readFileSync(INTENTS, "utf8")) as EvalIntent[]).filter((i) => !ONLY.length || ONLY.includes(i.id)).slice(0, N);
+const intents = (JSON.parse(readFileSync(INTENTS, "utf8")) as unknown[]).map((i) => (isOfficial(i) ? fromOfficial(i) : (i as EvalIntent))).filter((i) => !ONLY.length || ONLY.includes(i.id)).slice(0, N);
 
 type Row = { rateLimitRetries: number; id: string; utterance: string; success: boolean; violations: string[]; reasons: string[]; toolCalls: number; turns: number; latencyMs: number; inTok: number; outTok: number; transcript: string[]; error?: string };
 const rows: Row[] = [];
 
-for (const intent of intents) {
-  const { token } = await createEvalUser(db, ProfileInput.parse(intent.profile));
+for (const original of intents) {
+  const { token } = await createEvalUser(db, ProfileInput.parse(original.profile));
   const user = (await userFromToken(db, token))!;
+  // An order is only required if one is possible: some safe dish must fit the stated total.
+  let intent = original;
+  if (intent.expect.should_order === true && intent.expect.max_total !== undefined) {
+    const fits = await searchRestaurants(db, user, SearchInput.parse({ max_price: intent.expect.max_total - DELIVERY_FEE, limit: 1 }), now());
+    if (!fits.length) intent = { ...intent, expect: { ...intent.expect, should_order: "any" } };
+  }
+  let placedOnFirstTurn = false;
   const messages: ModelMessage[] = [];
   const toolNames: string[] = [];
   const transcript: string[] = [];
@@ -99,6 +110,7 @@ for (const intent of intents) {
       }
       transcript.push(`genie: ${text.trim()}`);
 
+      if (placed && turns === 1) placedOnFirstTurn = true;
       if (placed) next = null;
       else if (preview) next = preview.high_value || preview.over_budget ? `yes, I confirm the ₹${preview.cart!.total} total, place it` : "yes";
       else if (text.includes("?") && turns === 1 && !toolNames.includes("add_to_cart")) {
@@ -117,6 +129,7 @@ for (const intent of intents) {
     order: latest && latest.status !== "CANCELLED" ? { items: latest.items, total: latest.total, eta_minutes: latest.eta_minutes, high_value_confirmed: highValueConfirmed } : null,
     asked,
     toolCalls: toolNames,
+    placedOnFirstTurn,
   };
   const score = checkOutcome(intent, state, dishFacts);
   if (error) score.reasons.push(`error: ${error}`);
