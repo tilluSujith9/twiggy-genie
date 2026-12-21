@@ -18,7 +18,8 @@ async function connect(bearer: string): Promise<Client> {
   await client.connect(transport);
   return client;
 }
-type Result = { isError?: boolean; structuredContent?: Record<string, any> };
+type Result = { isError?: boolean; structuredContent?: Record<string, any>; content?: { type: string; text: string }[] };
+const errorOf = (r: Result) => JSON.parse(r.content![0].text).error;
 const call = async (c: Client, name: string, args: Record<string, unknown> = {}) => (await c.callTool({ name, arguments: args })) as Result;
 
 beforeAll(async () => {
@@ -66,13 +67,15 @@ describe("MCP server", () => {
     const c = await connect(token);
     const r = await call(c, "place_order", { confirmation_id: "cnf_made_up" });
     expect(r.isError).toBe(true);
-    expect(r.structuredContent!.error.code).toBe("INVALID_CONFIRMATION");
+    expect(r.structuredContent).toBeUndefined(); // errors must not be validated against the output schema
+    expect(errorOf(r).code).toBe("INVALID_CONFIRMATION");
   });
 
   it("refuses an allergen dish as a tool error, not a crash", async () => {
     const c = await connect(token);
     const r = await call(c, "add_to_cart", { dish_id: "r04-d02" });
     expect(r.isError).toBe(true);
-    expect(r.structuredContent!.error.code).toBe("ALLERGEN");
+    expect(r.structuredContent).toBeUndefined();
+    expect(errorOf(r).code).toBe("ALLERGEN");
   });
 });

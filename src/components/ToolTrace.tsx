@@ -24,8 +24,18 @@ function describeInput(input: Record<string, unknown> | undefined): string {
     .join(", ");
 }
 
+/** Tool results: structuredContent on success, a JSON error in content[0].text on failure. */
+function payload(out: any): any {
+  if (out?.structuredContent) return out.structuredContent;
+  try {
+    return JSON.parse(out?.content?.[0]?.text);
+  } catch {
+    return out;
+  }
+}
+
 function describeOutput(name: string, out: any): string {
-  const data = out?.structuredContent ?? out;
+  const data = payload(out);
   if (!data) return "";
   if (data.error) return `${data.error.code}: ${data.error.message}`;
   if (name === "search_restaurants") return `${data.results?.length ?? 0} restaurants match`;
@@ -43,7 +53,7 @@ function describeOutput(name: string, out: any): string {
 export function ToolTrace({ part }: { part: UIMessage["parts"][number] }) {
   const p = part as unknown as ToolPart;
   const name = getToolOrDynamicToolName(part as never);
-  const data = p.output?.structuredContent ?? p.output;
+  const data = payload(p.output);
   const failed = p.state === "output-error" || p.output?.isError || data?.error;
   const done = p.state === "output-available" || p.state === "output-error";
   return (

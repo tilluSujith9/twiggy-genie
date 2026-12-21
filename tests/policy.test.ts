@@ -21,7 +21,8 @@ describe("gatePlaceOrder", () => {
   it("blocks place_order unless the user's last message is an explicit yes", async () => {
     const gated = gatePlaceOrder(tools, "make it two");
     const r = await gated.place_order.execute({ confirmation_id: "cnf_x" }, {} as never);
-    expect(r).toMatchObject({ isError: true, structuredContent: { error: { code: "NEEDS_USER_YES" } } });
+    expect(r).toMatchObject({ isError: true });
+    expect(JSON.parse((r as unknown as { content: { text: string }[] }).content[0].text).error.code).toBe("NEEDS_USER_YES");
     expect(calls).toHaveLength(0);
   });
 

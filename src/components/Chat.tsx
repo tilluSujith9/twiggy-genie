@@ -4,6 +4,7 @@ import { getToolOrDynamicToolName, isToolUIPart } from "ai";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CartTicket, type CartView, type OrderView } from "./CartTicket";
 import { ToolTrace } from "./ToolTrace";
+import { MicButton, speak } from "./Voice";
 
 type Profile = { name: string | null; city: string; diet: string; allergens: string[]; budget: number };
 
@@ -28,6 +29,7 @@ export function Chat({ user }: { user: Profile }) {
   const [order, setOrder] = useState<OrderView | null>(null);
   const [ticketOpen, setTicketOpen] = useState(false);
   const [notes, setNotes] = useState<string[]>([]);
+  const [readAloud, setReadAloud] = useState(false);
   const end = useRef<HTMLDivElement>(null);
   const busy = status === "submitted" || status === "streaming";
 
@@ -70,6 +72,18 @@ export function Chat({ user }: { user: Profile }) {
     end.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, notes]);
 
+  // Read Genie's finished reply aloud when the user turned that on.
+  useEffect(() => {
+    if (!readAloud || status !== "ready") return;
+    const last = messages[messages.length - 1];
+    if (last?.role !== "assistant") return;
+    const text = last.parts.map((p) => (p.type === "text" ? p.text : "")).join(" ").trim();
+    if (text) speak(text);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status]);
+
+  const sendSpoken = useCallback((t: string) => send(t), []); // eslint-disable-line react-hooks/exhaustive-deps
+
   function send(text: string) {
     if (!text.trim() || busy) return;
     void sendMessage({ text });
@@ -79,7 +93,10 @@ export function Chat({ user }: { user: Profile }) {
   return (
     <div className="genie">
       <header className="genie-head">
-        <h1>Genie</h1>
+        <div className="genie-title">
+          <h1>Genie</h1>
+          <label className="read-aloud"><input type="checkbox" checked={readAloud} onChange={(e) => setReadAloud(e.target.checked)} /> Read replies aloud</label>
+        </div>
         <p>
           {DIET_LABEL[user.diet]}
           {user.allergens.length ? `, no ${user.allergens.join(", ")}` : ""}, usually under ₹{user.budget}, delivering in {user.city[0].toUpperCase() + user.city.slice(1)}
@@ -117,6 +134,7 @@ export function Chat({ user }: { user: Profile }) {
       <form className="composer" onSubmit={(e) => (e.preventDefault(), send(input))}>
         <label htmlFor="msg" className="sr-only">Message Genie</label>
         <input id="msg" value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask for a dish, a cuisine or a mood" autoComplete="off" />
+        <MicButton onText={sendSpoken} disabled={busy} />
         <button className="primary" disabled={busy || !input.trim()}>Send</button>
       </form>
 

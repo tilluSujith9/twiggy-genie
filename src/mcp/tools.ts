@@ -19,8 +19,8 @@ async function run(fn: () => Promise<Out>) {
     return { structuredContent, content: [{ type: "text" as const, text: JSON.stringify(structuredContent) }] };
   } catch (e) {
     if (!(e instanceof DomainError)) throw e;
-    const structuredContent = { error: { code: e.code, message: e.message } };
-    return { isError: true, structuredContent, content: [{ type: "text" as const, text: JSON.stringify(structuredContent) }] };
+    // Tool errors go in content only: structuredContent would be checked against the success output schema.
+    return { isError: true, content: [{ type: "text" as const, text: JSON.stringify({ error: { code: e.code, message: e.message } }) }] };
   }
 }
 
