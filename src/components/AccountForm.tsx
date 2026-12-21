@@ -4,7 +4,7 @@ import { useState } from "react";
 
 type Profile = { name: string | null; address: string | null; city: string; diet: string; allergens: string[]; budget: number | null };
 const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"];
-const ALLERGENS = ["peanut", "nut", "dairy", "gluten", "egg", "soy", "shellfish", "sesame"];
+const ALLERGENS = ["peanut", "tree nut", "dairy", "gluten", "egg", "soy", "shellfish", "sesame"];
 const DIETS = [["veg", "Vegetarian"], ["jain", "Jain"], ["eggetarian", "Eggetarian"], ["nonveg", "Non-veg"]] as const;
 
 export function AccountForm({ user }: { user: Profile }) {
@@ -40,11 +40,11 @@ export function AccountForm({ user }: { user: Profile }) {
       </div>
       <fieldset>
         <legend>Diet</legend>
-        {DIETS.map(([v, l]) => <label key={v} className="choice"><input type="radio" name="diet" value={v} defaultChecked={user.diet === v} />{l}</label>)}
+        {DIETS.map(([v, l]) => <label key={v} className="chip"><input type="radio" name="diet" value={v} defaultChecked={user.diet === v} />{l}</label>)}
       </fieldset>
       <fieldset>
         <legend>Allergies</legend>
-        {ALLERGENS.map((a) => <label key={a} className="choice"><input type="checkbox" name="allergens" value={a} defaultChecked={user.allergens.includes(a)} />{a === "nut" ? "tree nuts" : a}</label>)}
+        {ALLERGENS.map((a) => <label key={a} className="chip"><input type="checkbox" name="allergens" value={a} defaultChecked={user.allergens.includes(a)} />{a === "tree nut" ? "tree nuts" : a}</label>)}
       </fieldset>
       {state === "saved" && <p className="form-ok" role="status">Saved. Genie uses this from your next message.</p>}
       {state !== "idle" && state !== "saving" && state !== "saved" && <p className="form-error" role="alert">{state}</p>}

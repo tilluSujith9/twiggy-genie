@@ -5,6 +5,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CartTicket, type CartView, type OrderView } from "./CartTicket";
 import { ToolTrace } from "./ToolTrace";
 import { MicButton, speak } from "./Voice";
+import { NearYou } from "./NearYou";
+import { activeOrder } from "./orders";
 import { readTurn } from "./turn";
 import { Blocks, ConfirmCard, DishCards } from "./TurnExtras";
 
@@ -43,6 +45,11 @@ export function Chat({ user }: { user: Profile }) {
 
   useEffect(() => {
     void refreshCart();
+    // Pick up an order still on its way, so a reload doesn't lose tracking.
+    void fetch("/api/orders")
+      .then((r) => (r.ok ? r.json() : { orders: [] }))
+      .then((j: { orders: OrderView[] }) => setOrder((cur) => cur ?? activeOrder(j.orders)))
+      .catch(() => {});
   }, [refreshCart]);
 
   // Direct edits from the ticket go through the same server rules as Genie's tool calls.
@@ -114,7 +121,7 @@ export function Chat({ user }: { user: Profile }) {
         <div className="genie-title">
           <h1>Genie</h1>
           <div className="genie-links">
-          <label className="read-aloud"><input type="checkbox" checked={readAloud} onChange={(e) => setReadAloud(e.target.checked)} /> Read replies aloud</label>
+          <label className="read-aloud"><input type="checkbox" role="switch" className="switch" checked={readAloud} onChange={(e) => setReadAloud(e.target.checked)} /> Read replies aloud</label>
           <a href="/account">Account</a>
           </div>
         </div>
@@ -133,6 +140,7 @@ export function Chat({ user }: { user: Profile }) {
                 <button key={i} onClick={() => send(i)}>{i}</button>
               ))}
             </div>
+            <NearYou onPick={send} />
           </div>
         )}
         {messages.map((m, idx) => {
@@ -162,7 +170,7 @@ export function Chat({ user }: { user: Profile }) {
         {notes.map((n, i) => (
           <p key={`n${i}`} className="status-note">{n}</p>
         ))}
-        {status === "submitted" && <p className="thinking">Genie is looking…</p>}
+        {status === "submitted" && <p className="thinking"><span className="steam" aria-hidden="true"><i /><i /><i /></span>Genie is checking the kitchen…</p>}
         {error && <p className="form-error" role="alert">Genie couldn't answer: {error.message.replace(/\.$/, "")}. Send your message again.</p>}
         <div ref={end} />
       </main>

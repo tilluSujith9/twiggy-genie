@@ -1,0 +1,41 @@
+"use client";
+import { useEffect, useState } from "react";
+import { FoodArt } from "./FoodArt";
+
+type Place = { restaurant_id: string; name: string; cuisines: string[]; rating: number; eta_minutes: number; is_open: boolean };
+
+/** Open restaurants in the user's city, from the real dataset. Tapping one asks Genie about it. */
+export function NearYou({ onPick }: { onPick: (text: string) => void }) {
+  const [places, setPlaces] = useState<Place[] | null>(null);
+  useEffect(() => {
+    fetch("/api/restaurants?limit=12")
+      .then((r) => (r.ok ? r.json() : { results: [] }))
+      .then((j: { results: Place[] }) => {
+        // One per cuisine first, so the row shows the range; best rated within each.
+        const open = j.results.filter((p) => p.is_open).sort((a, b) => b.rating - a.rating);
+        const seen = new Set<string>();
+        const varied = open.filter((p) => !seen.has(p.cuisines[0]) && seen.add(p.cuisines[0]));
+        setPlaces([...varied, ...open.filter((p) => !varied.includes(p))].slice(0, 6));
+      })
+      .catch(() => setPlaces([]));
+  }, []);
+  if (!places?.length) return null;
+  return (
+    <section className="near" aria-label="Open near you">
+      <h2>Open near you</h2>
+      <ul>
+        {places.map((p, i) => (
+          <li key={p.restaurant_id} style={{ "--i": i } as React.CSSProperties}>
+            <button type="button" onClick={() => onPick(`What's good at ${p.name}?`)}>
+              <FoodArt cuisine={p.cuisines[0]} size={72} className="near-art" />
+              <span className="near-name">{p.name}</span>
+              <span className="near-facts">
+                <span>{p.cuisines[0]}</span> <span aria-label={`rated ${p.rating}`}>★ {p.rating}</span> <span>{p.eta_minutes} min</span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
