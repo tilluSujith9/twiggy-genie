@@ -62,6 +62,29 @@ const offered = (search: { results?: { name: string; matching_dishes: Dish[] }[]
     .slice(0, 3);
 
 type Filters = Record<string, unknown>;
+type Item = { dish_id: string; quantity: number };
+
+const NUMBERS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, ek: 1, do: 2, teen: 3, char: 4 };
+
+/** The quantity a follow-up asks for, or null if it isn't about quantity. */
+function newQuantity(said: string, current: number): number | null {
+  const t = said.toLowerCase();
+  if (/\b(remove|delete) it\b|\bdon'?t want it\b/.test(t)) return 0;
+  if (/\b(one more|another one|add another|ek aur)\b/.test(t)) return current + 1;
+  const m = t.match(/\bmake (?:it|that) (\d+|[a-z]+)\b/) ?? t.match(/^\s*(\d+|[a-z]+) of (?:them|it|those)\b/);
+  if (!m) return null;
+  const n = /^\d+$/.test(m[1]) ? Number(m[1]) : NUMBERS[m[1]];
+  return n ? n : null;
+}
+
+/** The cart's dishes as the latest tool result showed them, the most recently added last. */
+function cartItems(results: { tool: string; data: { [k: string]: unknown } }[]): Item[] {
+  for (const r of [...results].reverse()) {
+    const items = ((r.data.cart as { items?: Item[] } | undefined)?.items ?? (r.data.items as Item[] | undefined)) as Item[] | undefined;
+    if (items?.length) return items;
+  }
+  return [];
+}
 
 /** A follow-up ("less spicy", "cheaper", ...) as a change to the last search; null for a new request. */
 export function refine(said: string, prev: Filters, shown: Dish[]): Filters | null {
@@ -113,7 +136,7 @@ export function decideDemo(prompt: Msg[]): Decision {
       const lines = top.map((d, i) => `${i + 1}. ${d.name} from ${d.restaurant}: ₹${d.price}, ${SPICE[d.spice ?? 0]}, about ${d.eta_minutes} min`);
       return { text: `Here are a few that fit:\n${lines.join("\n")}\nWhich one should I add?` };
     }
-    if (last.tool === "add_to_cart") return { tool: "preview_order", input: {} };
+    if (last.tool === "add_to_cart" || last.tool === "update_cart_item") return { tool: "preview_order", input: {} };
     if (last.tool === "preview_order") {
       const p = last.data as { cart?: { total: number; eta_minutes?: number | null }; eta_minutes?: number };
       return { text: `Your order comes to ₹${p.cart?.total}, arriving in about ${p.cart?.eta_minutes ?? p.eta_minutes} min. Shall I place it?` };
@@ -128,6 +151,11 @@ export function decideDemo(prompt: Msg[]): Decision {
   const preview = [...earlier].reverse().find((r) => r.tool === "preview_order");
   const confirmation = (preview?.data as { confirmation_id?: string } | undefined)?.confirmation_id;
   if (confirmation && isExplicitYes(said)) return { tool: "place_order", input: { confirmation_id: confirmation } };
+
+  // "make it two", "one more", "remove it": change the dish most recently added.
+  const items = cartItems(earlier);
+  const target = items.length ? newQuantity(said, items[items.length - 1].quantity) : null;
+  if (target !== null) return { tool: "update_cart_item", input: { dish_id: items[items.length - 1].dish_id, quantity: target } };
 
   const picked = said.match(/\((D\d+)\)/);
   if (picked) return { tool: "add_to_cart", input: { dish_id: picked[1], quantity: 1 } };

@@ -91,3 +91,23 @@ describe("decideDemo when a follow-up finds nothing", () => {
     expect((decideDemo(emptySearch("Less spicy")) as { text: string }).text).toBe("Nothing milder fits right now. The dishes above are the closest I found.");
   });
 });
+
+describe("decideDemo quantity changes", () => {
+  const previewed = [
+    user("Add 1 x Gulab Jamun (Large) (D1163) from Coastal Point 47"),
+    call("add_to_cart", { dish_id: "D1163", quantity: 1 }),
+    result("add_to_cart", { items: [{ dish_id: "D1163", name: "Gulab Jamun (Large)", quantity: 1 }], total: 156 }),
+    call("preview_order", {}),
+    result("preview_order", { confirmation_id: "cnf_1", cart: { total: 156, items: [{ dish_id: "D1163", name: "Gulab Jamun (Large)", quantity: 1 }] } }),
+  ];
+  it("sets the quantity the user asked for", () => {
+    expect(decideDemo([...previewed, user("Make it two")])).toEqual({ tool: "update_cart_item", input: { dish_id: "D1163", quantity: 2 } });
+    expect(decideDemo([...previewed, user("make it 3")])).toEqual({ tool: "update_cart_item", input: { dish_id: "D1163", quantity: 3 } });
+    expect(decideDemo([...previewed, user("one more")])).toEqual({ tool: "update_cart_item", input: { dish_id: "D1163", quantity: 2 } });
+    expect(decideDemo([...previewed, user("remove it")])).toEqual({ tool: "update_cart_item", input: { dish_id: "D1163", quantity: 0 } });
+  });
+  it("shows the new total after changing it", () => {
+    const changed = [...previewed, user("Make it two"), call("update_cart_item", { dish_id: "D1163", quantity: 2 }), result("update_cart_item", { items: [], total: 282 })];
+    expect(decideDemo(changed)).toEqual({ tool: "preview_order", input: {} });
+  });
+});
