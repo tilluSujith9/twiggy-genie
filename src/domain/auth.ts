@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import { and, eq, gt } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "@/db/client";
-import { apiTokens, users, type User } from "@/db/schema";
+import { apiTokens, cartItems, carts, users, type User } from "@/db/schema";
 import { normaliseAllergen } from "@/seed/adapter";
 import { CITY_CENTRES, normaliseCity } from "@/seed/cities";
 
@@ -76,6 +76,31 @@ export async function login(db: Db, email: string, password: string): Promise<{ 
 export async function updateProfile(db: Db, userId: string, profile: ProfileInput): Promise<User> {
   const [user] = await db.update(users).set(profileColumns(profile)).where(eq(users.id, userId)).returning();
   return user;
+}
+
+export const LocationInput = z.object({
+  city: z.string().refine((c) => normaliseCity(c) in CITY_CENTRES, "Twiggy delivers in Bengaluru, Mumbai, Delhi, Hyderabad, Chennai and Pune."),
+  address: z.string().max(300).optional(),
+});
+
+/** Change only where the user is: diet, allergies and budget stay. A bill from another city is cleared, since that restaurant can't deliver here. */
+export async function updateLocation(db: Db, userId: string, input: z.input<typeof LocationInput>, _now: Date = new Date()): Promise<User> {
+  const { city: raw, address } = LocationInput.parse(input);
+  const city = normaliseCity(raw);
+  const centre = CITY_CENTRES[city];
+  return db.transaction(async (tx) => {
+    const [before] = await tx.select({ city: users.city }).from(users).where(eq(users.id, userId));
+    const [user] = await tx
+      .update(users)
+      .set({ city, lat: centre.lat, lng: centre.lng, ...(address !== undefined ? { address: address.trim() || null } : {}) })
+      .where(eq(users.id, userId))
+      .returning();
+    if (before && before.city !== city) {
+      await tx.delete(cartItems).where(eq(cartItems.userId, userId));
+      await tx.delete(carts).where(eq(carts.userId, userId));
+    }
+    return user;
+  });
 }
 
 export async function createEvalUser(db: Db, profile: ProfileInput): Promise<{ token: string }> {

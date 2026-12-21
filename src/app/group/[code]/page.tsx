@@ -7,6 +7,7 @@ import { artFor } from "@/components/dishArt";
 import type { DishCard } from "@/components/turn";
 import { uniqueMenu } from "@/components/groupMenu";
 import { ownPhoto } from "@/components/photos";
+import { GroupSplit, type Share } from "@/components/GroupSplit";
 
 type View = {
   host: string;
@@ -15,7 +16,12 @@ type View = {
   menu: Omit<DishCard, "restaurant_name">[];
   cart: { items: { dish_id: string; name: string; quantity: number; line_total: number }[]; total: number };
   added: { name: string; dish: string; quantity: number }[];
+  people: Share[];
+  order: { order_id: string; status: string; total: number; eta_minutes: number; items: { dish_id: string; name: string; quantity: number; price: number }[] } | null;
 };
+
+const STEPS = ["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED"];
+const STEP_NAME: Record<string, string> = { PLACED: "Order placed", ACCEPTED: "Restaurant accepted", PREPARING: "Being prepared", OUT_FOR_DELIVERY: "On the way", DELIVERED: "Delivered", CANCELLED: "Cancelled" };
 
 const NAME_KEY = "twiggy-group-name";
 
@@ -70,6 +76,46 @@ export default function GroupPage({ params }: { params: Promise<{ code: string }
   if (!view) return <main className="gapp group" aria-busy="true" />;
 
   const expired = new Date(view.expires_at) <= new Date();
+  if (view.order) {
+    const o = view.order;
+    const at = STEPS.indexOf(o.status);
+    return (
+      <main className="gapp group">
+        <ArtDefs />
+        <header className="group-head">
+          <h1 className="group-title">{view.host} placed the order</h1>
+          <p>From {view.restaurant?.name}, arriving in about {o.eta_minutes} min. This page follows it live.</p>
+        </header>
+        <aside className="bill group-placed" aria-label="The order">
+          <div className="bill-top" />
+          <div className="bill-paper">
+            <p className="stamp">{STEP_NAME[o.status] ?? o.status}</p>
+            <ol className="track">
+              {STEPS.map((st, i) => (
+                <li key={st} className={o.status === "CANCELLED" ? "" : i < at ? "done" : i === at ? "now" : ""}>
+                  <span>{STEP_NAME[st]}</span>
+                </li>
+              ))}
+            </ol>
+            <div className="bill-rule" />
+            <ul className="bill-lines">
+              {o.items.map((i) => (
+                <li key={i.dish_id} className="bill-line">
+                  {ownPhoto(i.name) ? <img className="bill-pic" src={ownPhoto(i.name)!} alt="" width={46} height={46} /> : <DishArt id={artFor({ name: i.name }).id} size={46} />}
+                  <span className="bill-name">{i.quantity} × {i.name}</span>
+                  <span className="bill-amt">₹{i.price * i.quantity}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="bill-total"><span>Total</span><strong>₹{o.total}</strong></div>
+            <GroupSplit people={view.people} />
+          </div>
+          <div className="bill-edge" />
+        </aside>
+      </main>
+    );
+  }
+
   const count = view.cart.items.reduce((n, i) => n + i.quantity, 0);
   const menu: DishCard[] = uniqueMenu(view.menu).map((d) => ({ ...d, restaurant_name: view.restaurant?.name ?? "" }));
 
@@ -151,6 +197,7 @@ export default function GroupPage({ params }: { params: Promise<{ code: string }
               <span>Food so far</span>
               <strong>₹{view.cart.items.reduce((s, i) => s + i.line_total, 0)}</strong>
             </div>
+            <GroupSplit people={view.people} />
             <p className="bill-note">{view.host} checks the total and places the order.</p>
           </div>
           <div className="bill-edge" />

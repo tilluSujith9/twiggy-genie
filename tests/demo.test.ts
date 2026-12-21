@@ -156,3 +156,15 @@ describe("demo Genie answers Hindi in Hindi", () => {
     expect(decideDemo([...shown, { role: "assistant" as const, content: [{ type: "text" as const, text: "ऑर्डर कर दूँ?" }] }, user("हाँ, कर दो")])).toEqual({ tool: "place_order", input: { confirmation_id: "cnf_h" } });
   });
 });
+
+describe("demo Genie: checkout and a second restaurant", () => {
+  it("'show me the final total' shows the preview", () => {
+    for (const t of ["Show me the final total for my order", "review my order", "checkout", "what's my total"])
+      expect(decideDemo([user(t)])).toEqual({ tool: "preview_order", input: {} });
+  });
+  it("a dish from another restaurant gets a reply that says what to do", () => {
+    const refused = { error: { code: "DIFFERENT_RESTAURANT", message: "Your cart has items from Chaat Hub 1. Clear it before adding from Sweet Corner 85." } };
+    const d = decideDemo([user("Add 1 x Rasmalai (D2118) from Sweet Corner 85"), call("add_to_cart", { dish_id: "D2118", quantity: 1 }), result("add_to_cart", refused)]) as { text: string };
+    expect(d.text).toBe("One bill takes dishes from one restaurant, and yours is from Chaat Hub 1. Add something else from Chaat Hub 1, or clear the bill first to order from Sweet Corner 85.");
+  });
+});

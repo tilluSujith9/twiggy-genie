@@ -121,7 +121,9 @@ The full per-intent report for run 3 is in [`evals/results/results.md`](evals/re
   without an account, type their name and add dishes to the host's bill; the bill shows who added what.
   Their dishes go through the host's allergen, diet and closed-restaurant checks in code, the link
   expires after 3 hours, and only the host can place the order. Anything a friend adds after the
-  preview voids it, so the host always confirms the final total.
+  preview voids it, so the host always confirms the final total. The host's bill shows who each dish
+  is for and splits the bill (each person's food plus an equal share of delivery). Once the host
+  places the order, the friends' page shows it with live status and the same split.
 - **Time of day**: the starter suggestions follow the meal it is in India (breakfast, lunch, evening
   snack, dinner, late night), and Genie is told the time when it suggests.
 

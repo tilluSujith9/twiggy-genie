@@ -22,6 +22,13 @@
       "when": 1797870674208,
       "tag": "0002_group_orders",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797877832599,
+      "tag": "0003_group_placed",
+      "breakpoints": true
     }
   ]
 }

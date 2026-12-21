@@ -1,0 +1,1 @@
+ALTER TABLE "group_links" ADD COLUMN "placed_order_id" text;

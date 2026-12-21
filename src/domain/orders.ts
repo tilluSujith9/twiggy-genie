@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, gt, isNull } from "drizzle-orm";
 import type { Db } from "@/db/client";
-import { cartItems, carts, confirmations, dishes, orders, restaurants, type Order, type User } from "@/db/schema";
+import { cartItems, carts, confirmations, dishes, orders, restaurants, type Order, type User, groupLinks } from "@/db/schema";
 import { viewCart, type CartView } from "./cart";
 import { DomainError } from "./errors";
 import { checkDish, HIGH_VALUE_THRESHOLD } from "./guardrails";
@@ -128,6 +128,8 @@ export async function placeOrder(db: Db, user: User, input: { confirmation_id: s
       .returning();
     await tx.delete(cartItems).where(eq(cartItems.userId, user.id));
     await tx.delete(carts).where(eq(carts.userId, user.id));
+    // A live group link now shows this order to the friends and stops taking dishes.
+    await tx.update(groupLinks).set({ placedOrderId: orderId }).where(and(eq(groupLinks.hostId, user.id), isNull(groupLinks.placedOrderId), gt(groupLinks.expiresAt, now)));
     return o;
   });
   return toView(order, cart.restaurant_name!, now);

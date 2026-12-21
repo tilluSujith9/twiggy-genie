@@ -77,3 +77,52 @@ describe("group menu", () => {
     expect(uniqueMenu([d("a", "Medu Vada", 343), d("b", "Medu Vada", 286), d("c", "Rava Upma", 228)]).map((x) => x.dish_id)).toEqual(["c", "b"]);
   });
 });
+
+describe("group shares and the split", () => {
+  it("shows who added what and splits food plus delivery per person", async () => {
+    const { hostGroup } = await import("@/domain/group");
+    const host = await makeUser(db, { name: "Asha Rao" } as never);
+    await addToCart(db, host, "r02-d01", 1, noon);
+    const { code } = await startGroup(db, host, noon);
+    await addAsGuest(db, code, "Ravi", "r02-d04", 2, noon);
+    await addAsGuest(db, code, "Meera", "r02-d04", 1, noon);
+    const cart = await viewCart(db, host, noon);
+    const price = (id: string) => cart.items.find((i) => i.dish_id === id)!.price;
+    const g = (await hostGroup(db, host, noon))!;
+    expect(g.lines.find((l) => l.dish_id === "r02-d04")!.by).toEqual([{ name: "Ravi", quantity: 2 }, { name: "Meera", quantity: 1 }]);
+    expect(g.people).toEqual([
+      { name: "You", food: price("r02-d01"), delivery: 10, total: price("r02-d01") + 10 },
+      { name: "Ravi", food: 2 * price("r02-d04"), delivery: 10, total: 2 * price("r02-d04") + 10 },
+      { name: "Meera", food: price("r02-d04"), delivery: 10, total: price("r02-d04") + 10 },
+    ]);
+  });
+
+  it("when the host lowers a friend's dish, friends keep their share first and the host's goes", async () => {
+    const { hostGroup } = await import("@/domain/group");
+    const { updateCartItem } = await import("@/domain/cart");
+    const host = await makeUser(db);
+    await addToCart(db, host, "r02-d04", 1, noon);
+    const { code } = await startGroup(db, host, noon);
+    await addAsGuest(db, code, "Ravi", "r02-d04", 1, noon);
+    await updateCartItem(db, host, "r02-d04", 1, noon);
+    const g = (await hostGroup(db, host, noon))!;
+    expect(g.people.map((p) => [p.name, p.food > 0])).toEqual([["You", false], ["Ravi", true]]);
+  });
+
+  it("placing the order closes the link, and friends see the order and their share", async () => {
+    const { previewOrder, placeOrder } = await import("@/domain/orders");
+    const host = await makeUser(db);
+    await addToCart(db, host, "r02-d01", 1, noon);
+    const { code } = await startGroup(db, host, noon);
+    await addAsGuest(db, code, "Ravi", "r02-d04", 1, noon);
+    const p = await previewOrder(db, host, noon);
+    const o = await placeOrder(db, host, { confirmation_id: p.confirmation_id }, noon);
+    const view = await groupView(db, code, noon);
+    expect(view.order?.order_id).toBe(o.order_id);
+    expect(view.order?.status).toBe("PLACED");
+    expect(view.people.map((x) => x.name)).toEqual(["Your friend", "Ravi"]);
+    await expect(addAsGuest(db, code, "Ravi", "r02-d04", 1, noon)).rejects.toMatchObject({ code: "GROUP_EXPIRED" });
+    // The host's next order starts a fresh group.
+    expect((await startGroup(db, host, noon)).code).not.toBe(code);
+  });
+});

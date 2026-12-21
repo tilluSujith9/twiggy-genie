@@ -122,3 +122,9 @@ export function ideasFor(now: Date = new Date()): string[] {
     : "Something light, it's late";
   return [meal, "Something spicy under ₹300", "Surprise me", "Kuch meetha chahiye"];
 }
+
+/** The latest Genie turn that showed dish cards: its Add buttons stay live, so a second dish can be added after the first. */
+export function lastDishTurn(turns: { role: string; dishCount: number }[]): number {
+  for (let i = turns.length - 1; i >= 0; i--) if (turns[i].role === "assistant" && turns[i].dishCount > 0) return i;
+  return -1;
+}

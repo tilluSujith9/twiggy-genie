@@ -68,3 +68,12 @@ describe("readTurn matches cards to the dishes Genie listed, restaurant included
     expect(readTurn(parts as never).dishes.map((x) => x.dish_id)).toEqual(["A1", "A2", "E1"]);
   });
 });
+
+describe("which dish cards keep their Add buttons", () => {
+  it("the latest turn that showed dishes, even after an add and a preview", async () => {
+    const { lastDishTurn } = await import("@/components/turn");
+    const msgs = [{ role: "user" }, { role: "assistant", dishes: 3 }, { role: "user" }, { role: "assistant", dishes: 0 }];
+    expect(lastDishTurn(msgs.map((m) => ({ role: m.role, dishCount: m.dishes ?? 0 })))).toBe(1);
+    expect(lastDishTurn([{ role: "user", dishCount: 0 }])).toBe(-1);
+  });
+});

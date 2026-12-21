@@ -3,6 +3,9 @@ import { artFor } from "./dishArt";
 import { DishArt } from "./GenieArt";
 import { ownPhoto } from "./photos";
 import { GroupInvite } from "./GroupInvite";
+import { GroupSplit, type Share } from "./GroupSplit";
+
+export type HostGroup = { code: string; lines: { dish_id: string; by: { name: string; quantity: number }[] }[]; people: Share[] } | null;
 
 export type CartView = {
   restaurant_name: string | null;
@@ -52,7 +55,7 @@ export type BillAction =
   | null;
 
 /** The order as a paper bill, from the user's design. The live order replaces it once placed. */
-export function CartTicket({ cart, order, action, busy, onAct, onEdit, onGroupStart }: { cart: CartView | null; order: OrderView | null; action: BillAction; busy: boolean; onAct: () => void; onEdit: (dishId: string | null, quantity: number) => void; onGroupStart: () => void }) {
+export function CartTicket({ cart, order, action, busy, onAct, onEdit, onGroupStart, group }: { group: HostGroup; cart: CartView | null; order: OrderView | null; action: BillAction; busy: boolean; onAct: () => void; onEdit: (dishId: string | null, quantity: number) => void; onGroupStart: () => void }) {
   const items = cart?.items ?? [];
   const live = order && order.status !== "DELIVERED" && order.status !== "CANCELLED";
   return (
@@ -73,7 +76,12 @@ export function CartTicket({ cart, order, action, busy, onAct, onEdit, onGroupSt
                 return (
                   <div key={i.dish_id} className="bill-line" data-line={i.dish_id}>
                     {ownPhoto(i.name) ? <img className="bill-pic" src={ownPhoto(i.name)!} alt="" width={50} height={50} /> : <DishArt id={art.id} tile={art.tile} size={50} />}
-                    <div className="bill-name">{i.name}</div>
+                    <div className="bill-name">
+                      {i.name}
+                      {(group?.lines.find((l) => l.dish_id === i.dish_id)?.by.length ?? 0) > 0 && (
+                        <span className="bill-who">for {group!.lines.find((l) => l.dish_id === i.dish_id)!.by.map((b) => `${b.name}${b.quantity > 1 ? ` ×${b.quantity}` : ""}`).join(", ")}</span>
+                      )}
+                    </div>
                     <div className="bill-amt">₹{i.line_total}</div>
                     <div className="bill-sub">
                       <span>₹{i.price ?? Math.round(i.line_total / i.quantity)} each</span>
@@ -93,6 +101,7 @@ export function CartTicket({ cart, order, action, busy, onAct, onEdit, onGroupSt
               <div><span>Delivery</span><span>₹{cart!.delivery_fee}</span></div>
             </div>
             <div className="bill-total"><span>To pay</span><strong>₹{cart!.total}</strong></div>
+            {group && <GroupSplit people={group.people} />}
             {cart!.over_budget && <p className="bill-warn">This is over your usual ₹{cart!.budget}.</p>}
             {action && (
               <button type="button" className="bill-go" onClick={onAct} disabled={busy}>

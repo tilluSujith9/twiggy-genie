@@ -132,7 +132,13 @@ export function decideDemo(prompt: Msg[]): Decision {
   const last = thisTurn[thisTurn.length - 1];
 
   if (last) {
-    if (last.data.error) return { text: `I can't do that: ${last.data.error.message}` };
+    if (last.data.error) {
+      const err = last.data.error as { code?: string; message?: string };
+      const m = (err.message ?? "").match(/items from (.+?)\. Clear it before adding from (.+?)\.$/);
+      if (err.code === "DIFFERENT_RESTAURANT" && m)
+        return { text: `One bill takes dishes from one restaurant, and yours is from ${m[1]}. Add something else from ${m[1]}, or clear the bill first to order from ${m[2]}.` };
+      return { text: `I can't do that: ${last.data.error.message}` };
+    }
     if (last.tool === "search_restaurants") {
       const all = (last.data as { results?: { name: string; cuisines?: string[]; matching_dishes: Dish[] }[] }).results ?? [];
       if (BROWSE.test(said.toLowerCase()) && !searchFor(said).query && all.length) {
@@ -178,6 +184,9 @@ export function decideDemo(prompt: Msg[]): Decision {
   const items = cartItems(earlier);
   const target = items.length ? newQuantity(said, items[items.length - 1].quantity) : null;
   if (target !== null) return { tool: "update_cart_item", input: { dish_id: items[items.length - 1].dish_id, quantity: target } };
+
+  // The bill's "Review my order", or asking for the total: show the preview.
+  if (/final total|review (my )?order|check ?out|(what'?s|show me) my (total|order|bill)/i.test(said)) return { tool: "preview_order", input: {} };
 
   const picked = said.match(/\((D\d+)\)/);
   if (picked) return { tool: "add_to_cart", input: { dish_id: picked[1], quantity: 1 } };

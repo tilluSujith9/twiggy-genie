@@ -110,6 +110,8 @@ export const groupLinks = pgTable("group_links", {
   hostId: uuid("host_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  /** Set when the host places the order: the link stops taking dishes and shows the order. */
+  placedOrderId: text("placed_order_id"),
 });
 
 /** Who added what through a group link, shown on the shared bill. */

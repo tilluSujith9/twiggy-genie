@@ -2,16 +2,17 @@
 import { useChat } from "@ai-sdk/react";
 import { getToolOrDynamicToolName, isToolUIPart } from "ai";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CartTicket, type CartView, type OrderView } from "./CartTicket";
+import { CartTicket, type CartView, type OrderView, type HostGroup } from "./CartTicket";
 import { CourierFlyer, useCourier } from "./Courier";
 import { artFor, type ArtId } from "./dishArt";
 import { cuisineOfDish } from "./FoodArt";
 import { ArtDefs, GenieStage, type Mood } from "./GenieArt";
 import { Steps } from "./ToolTrace";
+import { LocationPicker } from "./LocationPicker";
 import { LangSwitch, MicButton, speak, type SpeechLang } from "./Voice";
 import { NearYou } from "./NearYou";
 import { activeOrder } from "./orders";
-import { billAction, ideasFor, quickReplies, readTurn } from "./turn";
+import { billAction, ideasFor, lastDishTurn, quickReplies, readTurn } from "./turn";
 import { Blocks, ConfirmCard, DishCards } from "./TurnExtras";
 
 type Profile = { name: string | null; address?: string | null; city: string; diet: string; allergens: string[]; budget: number | null };
@@ -64,11 +65,25 @@ export function Chat({ user }: { user: Profile }) {
 
   // While friends can add through a group link, keep the bill in step with them.
   const [groupOn, setGroupOn] = useState(false);
+  const [group, setGroup] = useState<HostGroup>(null);
+  const refreshGroup = useCallback(async () => {
+    const res = await fetch("/api/group");
+    if (!res.ok) return;
+    const g = (await res.json()).group as HostGroup;
+    setGroup(g);
+    if (g) setGroupOn(true);
+  }, []);
+  useEffect(() => {
+    void refreshGroup();
+  }, [refreshGroup]);
   useEffect(() => {
     if (!groupOn) return;
-    const t = setInterval(() => void refreshCart(), 5000);
+    const t = setInterval(() => {
+      void refreshCart();
+      void refreshGroup();
+    }, 5000);
     return () => clearInterval(t);
-  }, [groupOn, refreshCart]);
+  }, [groupOn, refreshCart, refreshGroup]);
 
   // Direct edits from the ticket go through the same server rules as Genie's tool calls.
   const editCart = useCallback(
@@ -144,6 +159,8 @@ export function Chat({ user }: { user: Profile }) {
   const showDish = useCallback((id: ArtId) => setStage((s) => (s.dish === id ? s : { dish: id, pop: s.pop + 1 })), []);
 
   const lastGenie = [...messages].reverse().find((m) => m.role === "assistant");
+  const turnsRead = messages.map((m) => (m.role === "assistant" ? readTurn(m.parts as never) : null));
+  const cardsTurn = lastDishTurn(messages.map((m, i) => ({ role: m.role, dishCount: turnsRead[i]?.dishes.length ?? 0 })));
   const lastExtras = lastGenie ? readTurn(lastGenie.parts as never) : null;
   const placedNow = !!lastGenie?.parts.some((p) => isToolUIPart(p) && getToolOrDynamicToolName(p as never) === "place_order" && (p as { output?: { structuredContent?: { order_id?: string } } }).output?.structuredContent?.order_id);
   const latestPreview = !busy && messages[messages.length - 1]?.role === "assistant" ? lastExtras?.preview ?? null : null;
@@ -171,8 +188,8 @@ export function Chat({ user }: { user: Profile }) {
       <header className="gapp-head">
         <div className="gapp-brand">Twiggy Genie</div>
         <div className="gapp-links">
-          <span className="gapp-addr">Delivering to {user.address || user.city[0].toUpperCase() + user.city.slice(1)}</span>
-          <label className="read-aloud"><input type="checkbox" role="switch" className="switch" checked={readAloud} onChange={(e) => setReadAloud(e.target.checked)} /> <span className="read-label">Read replies aloud</span></label>
+          <LocationPicker city={user.city} address={user.address ?? null} billFrom={cart?.items.length ? cart.restaurant_name : null} />
+          <label className="read-aloud"><span className="read-label">Read replies aloud</span> <input type="checkbox" role="switch" className="switch" checked={readAloud} onChange={(e) => setReadAloud(e.target.checked)} /></label>
           <a href="/account">Account</a>
         </div>
       </header>
@@ -193,7 +210,7 @@ export function Chat({ user }: { user: Profile }) {
             <p className="say say-genie">Hi{first ? ` ${first}` : ""}, I'm Genie. Tell me your mood, your budget or a dish, and I'll build the order with you. I already know your diet and allergies.</p>
             {messages.length === 0 && <NearYou onPick={send} />}
             {messages.map((m, idx) => {
-              const extras = m.role === "assistant" ? readTurn(m.parts as never) : null;
+              const extras = turnsRead[idx];
               const latest = idx === messages.length - 1 && !busy;
               const live = idx === messages.length - 1 && busy;
               const preview = extras?.preview;
@@ -207,7 +224,7 @@ export function Chat({ user }: { user: Profile }) {
                   {extras && (
                     <DishCards
                       dishes={extras.dishes}
-                      active={latest}
+                      active={idx === cardsTurn && !busy}
                       onAdd={(d, from) => {
                         const art = artFor({ name: d.name, cuisine: cuisineOfDish(d.name), diet_type: d.diet_type }).id;
                         showDish(art);
@@ -271,7 +288,11 @@ export function Chat({ user }: { user: Profile }) {
         </section>
 
         <CartTicket
-          onGroupStart={() => setGroupOn(true)}
+          group={group}
+          onGroupStart={() => {
+            setGroupOn(true);
+            void refreshGroup();
+          }}
           cart={cart}
           order={order}
           action={action}
