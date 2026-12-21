@@ -2,6 +2,7 @@ import { ZodError } from "zod";
 import { getDb, type Db } from "@/db/client";
 import type { User } from "@/db/schema";
 import { userFromToken } from "@/domain/auth";
+import { DomainError } from "@/domain/errors";
 
 export const SESSION_COOKIE = "twiggy_session";
 
@@ -52,19 +53,11 @@ export function route(fn: (ctx: Ctx) => Promise<Response>, opts: { auth?: boolea
   };
 }
 
-const errorMappers: ((e: unknown) => Response | null)[] = [];
-export function registerErrorMapper(m: (e: unknown) => Response | null): void {
-  errorMappers.push(m);
-}
-
 export function toErrorResponse(e: unknown): Response {
   if (e instanceof ZodError) return error("BAD_REQUEST", e.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "), 400);
   if (e instanceof SyntaxError) return error("BAD_REQUEST", "Invalid JSON body", 400);
   if (e instanceof HttpError) return error(e.code, e.message, e.status);
-  for (const m of errorMappers) {
-    const r = m(e);
-    if (r) return r;
-  }
+  if (e instanceof DomainError) return error(e.code, e.message, e.code === "NOT_FOUND" ? 404 : 400);
   console.error(e);
   return error("INTERNAL", "Something went wrong", 500);
 }
