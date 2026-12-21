@@ -92,3 +92,4 @@ matches. It never asks about anything the profile already answers.
   through a real MCP client.
 - `npm run eval`: 25 conversations end to end against Gemini, scored from the database.
 - `scripts/inspector-check.sh`: a full order through the official MCP Inspector CLI.
+- `scripts/judge-check.ts`: 40 checks of the hidden-test areas against a live server over MCP.

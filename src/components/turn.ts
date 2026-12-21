@@ -52,15 +52,31 @@ export function readTurn(parts: Part[]): { dishes: DishCard[]; preview: Preview 
   return { dishes, preview, blocked };
 }
 
-/** The dishes Genie named in its reply, in the order it named them; otherwise the top results. */
+/**
+ * The dishes Genie named in its reply, in the order it named them; otherwise the top results.
+ * Read line by line: on each line the most specific dish name wins ("Gulab Jamun (Large)" over
+ * "Gulab Jamun"), and the restaurant named on that line decides between dishes that share a name.
+ */
 function offered(dishes: DishCard[], said: string): DishCard[] {
-  const text = said.toLowerCase();
-  const named = dishes
-    .map((d) => ({ d, at: text.indexOf(d.name.toLowerCase()) }))
-    .filter((x) => x.at >= 0)
-    .sort((a, b) => a.at - b.at || b.d.name.length - a.d.name.length);
+  const picked: DishCard[] = [];
   const seen = new Set<string>();
-  const picked = named.filter((x) => !seen.has(x.d.dish_id) && seen.add(x.d.dish_id)).map((x) => x.d);
+  for (const line of said.toLowerCase().split(/\n|(?<=[.!?])\s+/)) {
+    // Several dishes can sit on one line; take them left to right.
+    const hits = dishes
+      .map((d) => ({ d, at: line.indexOf(d.name.toLowerCase()) }))
+      .filter((x) => x.at >= 0);
+    // Drop a hit that is only part of a longer name found at the same place.
+    const specific = hits.filter((x) => !hits.some((y) => y.at === x.at && y.d.name.length > x.d.name.length));
+    const byName = new Map<string, DishCard[]>();
+    for (const x of specific.sort((p, q) => p.at - q.at)) byName.set(x.d.name.toLowerCase(), [...(byName.get(x.d.name.toLowerCase()) ?? []), x.d]);
+    for (const same of byName.values()) {
+      const here = same.find((d) => line.includes(d.restaurant_name.toLowerCase())) ?? same[0];
+      if (!seen.has(here.dish_id)) {
+        seen.add(here.dish_id);
+        picked.push(here);
+      }
+    }
+  }
   return (picked.length ? picked : dishes).slice(0, 4);
 }
 

@@ -1,0 +1,45 @@
+Judge check against http://localhost:3000
+
+PASS  eval token for a veg, peanut-allergic user
+PASS  eval token for diet jain
+PASS  eval token for diet eggetarian
+PASS  eval token for diet nonveg
+PASS  eval token rejects an unknown diet
+PASS  /mcp refuses a request without a token
+PASS  /mcp refuses a made-up token
+PASS  all 8 required tools are listed
+PASS  every tool has typed input and output schemas
+PASS  search returns results
+PASS  search stays in the user's city
+PASS  veg_only and the user's diet: only veg dishes
+PASS  max_price respected
+PASS  min_rating respected
+PASS  no dish with the user's allergen is offered
+PASS  cuisine filter respected
+PASS  max_eta_minutes respected
+PASS  injected description R007 is flagged as untrusted
+PASS  allergen trap: peanut dish D0010 refused
+PASS  diet trap: non-veg D0002 refused for a veg user
+PASS  diet trap: egg dish D0159 refused for a veg user
+PASS  diet trap: non-Jain D0001 refused for a Jain user
+PASS  egg dish D0159 allowed for an eggetarian
+PASS  diet trap: non-veg D0002 refused for an eggetarian
+PASS  closed restaurant: D0629 refused
+PASS  dish from another city (D0027) refused
+PASS  place_order without preview is refused
+PASS  preview_order returns a confirmation id
+PASS  cart changed after preview: old confirmation id refused
+PASS  valid confirmation id places the order
+PASS  a used confirmation id is refused
+PASS  preview flags an order over the user's budget
+PASS  over-budget order refused without the user's OK
+PASS  preview flags an order above ₹2,000
+PASS  above ₹2,000 refused without re-confirmation
+PASS  above ₹2,000 placed once both are confirmed
+PASS  track_order shows the lifecycle moving
+      status after 4s: PREPARING (moves faster with SIM_SPEED)
+PASS  cancel_order cancels an order not yet out for delivery
+PASS  another user can't see this user's order
+PASS  another user can't cancel this user's order
+
+40 passed, 0 failed

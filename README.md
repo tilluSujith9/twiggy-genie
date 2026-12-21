@@ -31,6 +31,10 @@ Each call creates a fresh user with that profile. `diet` is `veg`, `jain`, `egge
 - **Claude Desktop / Cursor**: add a remote MCP server with that URL and header.
 - **Scripted check**: `scripts/inspector-check.sh https://<host>` runs a full order through the
   Inspector CLI ([sample output](evals/inspector-check.txt)).
+- **Judge check**: `npx tsx scripts/judge-check.ts https://<host>` runs 40 checks of what the hidden
+  tests probe, over real MCP: test tokens, auth, all 8 tools, search filters, allergen, diet and
+  budget traps, injected restaurant text, confirmation ids, closed restaurants, the order
+  lifecycle and per-user isolation. No AI model needed ([sample output](evals/judge-check.txt)).
 
 ### Tools
 

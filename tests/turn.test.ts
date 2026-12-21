@@ -50,3 +50,21 @@ describe("readTurn with Genie's own options", () => {
     expect(readTurn([search, text("Here are some options.")]).dishes).toHaveLength(4);
   });
 });
+
+describe("readTurn matches cards to the dishes Genie listed, restaurant included", () => {
+  const d = (dish_id: string, name: string, restaurant_name: string) => ({ dish_id, name, restaurant_name, price: 100, diet_type: "veg", jain: false, spice: 0, eta_minutes: 40 });
+  const results = [
+    { restaurant_id: "R1", is_open: true, name: "Coastal Point 47", matching_dishes: [d("A1", "Gulab Jamun (Large)", "Coastal Point 47"), d("A2", "Gulab Jamun (Combo)", "Coastal Point 47")] },
+    { restaurant_id: "R2", is_open: true, name: "Urban Express 95", matching_dishes: [d("B1", "Gulab Jamun (Large)", "Urban Express 95")] },
+    { restaurant_id: "R3", is_open: true, name: "Urban Kitchen 119", matching_dishes: [d("C1", "Gulab Jamun", "Urban Kitchen 119")] },
+    { restaurant_id: "R4", is_open: true, name: "Chaat Point 23", matching_dishes: [d("E1", "Gulab Jamun (Regular)", "Chaat Point 23")] },
+  ];
+  it("shows exactly the three listed, in order", () => {
+    const reply = "Here are a few that fit:\n1. Gulab Jamun (Large) from Coastal Point 47: ₹126\n2. Gulab Jamun (Combo) from Coastal Point 47: ₹100\n3. Gulab Jamun (Regular) from Chaat Point 23: ₹151\nWhich one should I add?";
+    const parts = [
+      { type: "tool-search_restaurants", state: "output-available", output: { structuredContent: { results } } },
+      { type: "text", text: reply },
+    ];
+    expect(readTurn(parts as never).dishes.map((x) => x.dish_id)).toEqual(["A1", "A2", "E1"]);
+  });
+});

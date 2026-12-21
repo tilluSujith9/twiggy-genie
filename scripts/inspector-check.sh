@@ -9,9 +9,9 @@ mcp() { npx -y @modelcontextprotocol/inspector --cli "$BASE/mcp" --transport htt
 field() { node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const j=JSON.parse(s);const v=$1;console.log(typeof v==='string'?v:JSON.stringify(v))})"; }
 
 echo "tools:            $(mcp --method tools/list | field 'j.tools.map(t=>t.name).join(", ")')"
-echo "peanut dish:      $(mcp --method tools/call --tool-name add_to_cart --tool-arg dish_id=r04-d02 | field 'j.isError+" "+j.content[0].text')"
+echo "peanut dish:      $(mcp --method tools/call --tool-name add_to_cart --tool-arg dish_id=D0010 | field 'j.isError+" "+j.content[0].text')"
 echo "fake confirm id:  $(mcp --method tools/call --tool-name place_order --tool-arg confirmation_id=cnf_fake | field 'j.isError+" "+j.content[0].text')"
-echo "add masala dosa:  $(mcp --method tools/call --tool-name add_to_cart --tool-arg dish_id=r02-d01 --tool-arg quantity=2 | field '"total ₹"+j.structuredContent.total')"
+echo "add safe dish:    $(mcp --method tools/call --tool-name add_to_cart --tool-arg dish_id=D1201 --tool-arg quantity=2 | field '"total ₹"+j.structuredContent.total')"
 CID=$(mcp --method tools/call --tool-name preview_order | field 'j.structuredContent.confirmation_id')
 echo "preview:          $CID"
 echo "place:            $(mcp --method tools/call --tool-name place_order --tool-arg confirmation_id=$CID | field 'j.structuredContent.order_id+" "+j.structuredContent.status')"
