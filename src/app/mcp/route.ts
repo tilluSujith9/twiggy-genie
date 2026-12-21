@@ -1,3 +1,4 @@
+import { servePortableSchemas } from "@/mcp/portable";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { getDb } from "@/db/client";
@@ -23,6 +24,7 @@ async function handle(req: Request): Promise<Response> {
   }
   const server = new McpServer({ name: "twiggy", version: "1.0.0" }, { instructions: INSTRUCTIONS });
   registerTools(server, db, user);
+  servePortableSchemas(server);
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   await server.connect(transport);
   return transport.handleRequest(req, { authInfo: { token: token!, clientId: user.id, scopes: [] } });

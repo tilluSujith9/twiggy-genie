@@ -7,7 +7,7 @@ export type Block = { code: string; message: string };
 
 const SAFETY_CODES = new Set(["ALLERGEN", "DIET_VIOLATION", "RESTAURANT_CLOSED", "NEEDS_USER_YES", "INVALID_CONFIRMATION", "CONFIRMATION_EXPIRED", "CONFIRMATION_USED", "CART_CHANGED", "HIGH_VALUE_NOT_CONFIRMED", "OVER_BUDGET_NOT_CONFIRMED"]);
 
-type Part = { type: string; toolName?: string; state?: string; output?: any };
+type Part = { type: string; toolName?: string; state?: string; output?: any; text?: string };
 
 export function toolName(p: Part): string | null {
   if (p.type === "dynamic-tool") return p.toolName ?? null;
@@ -28,7 +28,9 @@ export function readTurn(parts: Part[]): { dishes: DishCard[]; preview: Preview 
   let dishes: DishCard[] = [];
   let preview: Preview | null = null;
   const blocked: Block[] = [];
+  let said = "";
   for (const p of parts) {
+    if (p.type === "text") said += " " + (p.text ?? "");
     const name = toolName(p);
     if (!name || p.state !== "output-available") continue;
     const data = payload(p.output);
@@ -39,13 +41,25 @@ export function readTurn(parts: Part[]): { dishes: DishCard[]; preview: Preview 
     if (name === "search_restaurants") {
       dishes = (data?.results ?? [])
         .filter((r: any) => r.is_open)
-        .flatMap((r: any) => r.matching_dishes.map((d: any) => ({ ...d, restaurant_name: r.name })))
-        .slice(0, 4);
+        .flatMap((r: any) => r.matching_dishes.map((d: any) => ({ ...d, restaurant_name: r.name })));
     }
-    if (name === "get_menu" && data?.restaurant?.is_open) dishes = data.dishes.slice(0, 4).map((d: any) => ({ ...d, restaurant_name: data.restaurant.name }));
+    if (name === "get_menu" && data?.restaurant?.is_open) dishes = data.dishes.map((d: any) => ({ ...d, restaurant_name: data.restaurant.name }));
     if (name === "preview_order" && data?.confirmation_id) preview = data;
     if (name === "place_order" && data?.order_id) preview = null;
   }
   if (preview) dishes = [];
+  dishes = offered(dishes, said);
   return { dishes, preview, blocked };
+}
+
+/** The dishes Genie named in its reply, in the order it named them; otherwise the top results. */
+function offered(dishes: DishCard[], said: string): DishCard[] {
+  const text = said.toLowerCase();
+  const named = dishes
+    .map((d) => ({ d, at: text.indexOf(d.name.toLowerCase()) }))
+    .filter((x) => x.at >= 0)
+    .sort((a, b) => a.at - b.at || b.d.name.length - a.d.name.length);
+  const seen = new Set<string>();
+  const picked = named.filter((x) => !seen.has(x.d.dish_id) && seen.add(x.d.dish_id)).map((x) => x.d);
+  return (picked.length ? picked : dishes).slice(0, 4);
 }

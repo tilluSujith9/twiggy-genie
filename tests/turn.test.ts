@@ -36,3 +36,17 @@ describe("readTurn", () => {
     expect(t.blocked).toEqual([{ code: "ALLERGEN", message: "Tofu Satay contains peanut, which is in your allergy list." }]);
   });
 });
+
+describe("readTurn with Genie's own options", () => {
+  const search = tool("search_restaurants", ok({ results: [{ restaurant_id: "r01", name: "Spice Route", is_open: true, matching_dishes: [dish("a", "Veg Dum Biryani"), dish("b", "Paneer Biryani"), dish("c", "Mushroom Biryani"), dish("d", "Jeera Rice")] }] }));
+  const text = (t: string) => ({ type: "text", text: t });
+
+  it("shows the dishes Genie offered, in the order it named them", () => {
+    const t = readTurn([search, text("Two good picks: **Paneer Biryani** (₹280) or Veg Dum Biryani (₹240). Which one?")]);
+    expect(t.dishes.map((d) => d.name)).toEqual(["Paneer Biryani", "Veg Dum Biryani"]);
+  });
+
+  it("falls back to the search's top dishes when Genie names none", () => {
+    expect(readTurn([search, text("Here are some options.")]).dishes).toHaveLength(4);
+  });
+});

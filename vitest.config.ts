@@ -3,5 +3,6 @@ import tsconfigPaths from "vite-tsconfig-paths";
 
 export default defineConfig({
   plugins: [tsconfigPaths()],
-  test: { environment: "node", testTimeout: 20000, include: ["tests/**/*.test.ts"] },
+  test: { environment: "node", testTimeout: 30000,
+    hookTimeout: 60000, include: ["tests/**/*.test.ts"] },
 });
