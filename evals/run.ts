@@ -63,7 +63,7 @@ for (const intent of intents) {
       let steps, text, usage, response;
       try {
         const result = await runGenie({ user, token, messages });
-        [steps, text, usage, response] = await Promise.all([result.steps, result.text, result.totalUsage, result.response]);
+        [steps, text, usage, response] = await Promise.all([result.steps, result.text, result.totalUsage, result.responseMessages]);
       } catch (e) {
         // Free-tier per-minute limits surface as a stream with no output. Wait and retry the same turn;
         // retries are reported, not hidden.
@@ -79,7 +79,7 @@ for (const intent of intents) {
       latencyMs += Date.now() - started;
       inTok += usage.inputTokens ?? 0;
       outTok += usage.outputTokens ?? 0;
-      messages.push(...response.messages);
+      messages.push(...response); // every step of the turn, not just the last
 
       let preview: { high_value?: boolean; over_budget?: boolean; cart?: { total: number } } | null = null;
       let placed = false;

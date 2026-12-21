@@ -129,7 +129,7 @@ export async function searchRestaurants(db: Db, user: User, input: SearchInput, 
 
 export async function getMenu(db: Db, user: User, restaurantId: string, now: Date = new Date()): Promise<{ restaurant: RestaurantView; dishes: DishView[]; hidden_count: number }> {
   const [r] = await db.select().from(restaurants).where(eq(restaurants.id, restaurantId));
-  if (!r) throw new DomainError("NOT_FOUND", `No restaurant with id ${restaurantId}`);
+  if (!r || r.city !== user.city) throw new DomainError("NOT_FOUND", `No restaurant with id ${restaurantId} delivers to ${user.city}.`);
   const all = await db.select().from(dishes).where(eq(dishes.restaurantId, r.id));
   const safe = all.filter((d) => checkDish(user, d).ok);
   const distance = haversineKm(user, r);

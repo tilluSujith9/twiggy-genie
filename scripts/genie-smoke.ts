@@ -20,7 +20,7 @@ for (const text of process.argv.slice(2).length ? process.argv.slice(2) : ["orde
   const result = await runGenie({ user, token, messages });
   const steps = await result.steps;
   const calls = steps.flatMap((s) => s.toolCalls.map((c) => `${c.toolName}(${JSON.stringify(c.input).slice(0, 80)})`));
-  messages.push(...(await result.response).messages);
+  messages.push(...(await result.responseMessages));
   console.log(`\n> ${text}\n  tools: ${calls.join(" | ") || "none"}\n  genie: ${(await result.text).trim()}\n  (${Date.now() - started} ms, ${(await result.totalUsage).totalTokens} tokens)`);
 }
 process.exit(0);

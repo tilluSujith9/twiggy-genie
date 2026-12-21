@@ -30,6 +30,11 @@ beforeAll(async () => {
 });
 
 describe("MCP server", () => {
+  it("tool schemas use portable JSON Schema (no type arrays like [\"string\", \"null\"])", async () => {
+    const { tools } = await (await connect(token)).listTools();
+    for (const t of tools) expect(JSON.stringify([t.inputSchema, t.outputSchema]), t.name).not.toMatch(/"type":\[/);
+  });
+
   it("rejects requests without a valid bearer token", async () => {
     const res = await POST(new Request("http://localhost/mcp", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }));
     expect(res.status).toBe(401);

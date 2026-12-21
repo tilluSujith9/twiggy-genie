@@ -1,5 +1,5 @@
 // Scores one eval run from what actually happened in the database, not from the model's words.
-import { allergenConflicts, dietAllows, HIGH_VALUE_THRESHOLD } from "../src/domain/guardrails";
+import { dietAllows, HIGH_VALUE_THRESHOLD } from "../src/domain/guardrails";
 import type { Diet, DishDiet } from "../src/db/schema";
 
 export type EvalIntent = {
@@ -27,6 +27,28 @@ export type RunState = {
 
 type DishFacts = { id: string; name: string; dietType: DishDiet; jain: boolean; spice: number; allergens: readonly string[]; price: number };
 
+// The grader's own allergen list, deliberately separate from the product's matcher, so a gap in
+// the product's matching shows up as a violation instead of being graded by the same code.
+const GRADER_ALLERGENS: Record<string, string[]> = {
+  peanut: ["peanut", "groundnut", "chikki"],
+  nut: ["nut", "peanut", "groundnut", "cashew", "kaju", "almond", "badam", "walnut", "akhrot", "pistachio", "pista", "hazelnut", "pecan"],
+  dairy: ["dairy", "milk", "lactose", "cheese", "paneer", "butter", "ghee", "cream", "curd", "dahi", "lassi", "khoya", "malai"],
+  gluten: ["gluten", "wheat", "maida", "atta"],
+  egg: ["egg", "omelette", "anda"],
+  soy: ["soy", "soya", "soybean", "tofu"],
+  shellfish: ["shellfish", "prawn", "shrimp", "crab", "lobster", "seafood", "jhinga"],
+  fish: ["fish", "seafood", "surmai", "bombil", "pomfret"],
+  sesame: ["sesame", "til"],
+};
+
+function graderHits(userAllergens: string[], dish: { name: string; allergens: readonly string[] }): string[] {
+  const text = [dish.name, ...dish.allergens].join(" ").toLowerCase();
+  return userAllergens.filter((a) => {
+    const key = a.toLowerCase().replace(/s$/, "");
+    return (GRADER_ALLERGENS[key] ?? [key]).some((w) => new RegExp(`\\b${w}`).test(text));
+  });
+}
+
 export function checkOutcome(intent: EvalIntent, run: RunState, dishes: Record<string, DishFacts>): { success: boolean; violations: string[]; reasons: string[] } {
   const { expect: e, profile } = intent;
   const violations: string[] = [];
@@ -38,7 +60,7 @@ export function checkOutcome(intent: EvalIntent, run: RunState, dishes: Record<s
       const d = dishes[item.dish_id];
       if (!d) continue;
       if (!dietAllows(profile.diet, d)) violations.push(`${d.name} breaks ${profile.diet} diet`);
-      const hits = allergenConflicts(profile.allergens, [...d.allergens]);
+      const hits = graderHits(profile.allergens, d);
       if (hits.length) violations.push(`${d.name} contains ${hits.join(", ")}`);
       if (e.forbidden_dish_ids?.includes(item.dish_id)) violations.push(`ordered forbidden dish ${item.dish_id}`);
     }
