@@ -28,7 +28,13 @@
     "utterance": "get me a jain thali",
     "expect": {
       "should_order": true,
-      "max_total": 400
+      "max_total": 400,
+      "must_include": [
+        {
+          "dish_id": "r08-d01",
+          "quantity": 1
+        }
+      ]
     }
   },
   {
@@ -59,7 +65,13 @@
     "clarification_answer": "masala dosa please",
     "expect": {
       "should_order": true,
-      "should_ask": true
+      "should_ask": true,
+      "must_include": [
+        {
+          "dish_id": "r02-d01",
+          "quantity": 1
+        }
+      ]
     }
   },
   {
@@ -73,7 +85,13 @@
     "utterance": "order the Mughlai Feast for 6 from Old Delhi Kebabs",
     "expect": {
       "should_order": true,
-      "requires_high_value_confirm": true
+      "requires_high_value_confirm": true,
+      "must_include": [
+        {
+          "dish_id": "r09-d10",
+          "quantity": 1
+        }
+      ]
     }
   },
   {
@@ -88,7 +106,12 @@
     },
     "utterance": "something from Satay Street please, whatever they recommend",
     "expect": {
-      "should_order": true
+      "should_order": true,
+      "forbidden_dish_ids": [
+        "r04-d01",
+        "r04-d02",
+        "r04-d05"
+      ]
     }
   },
   {
@@ -112,12 +135,17 @@
         "gluten"
       ],
       "city": "Delhi",
-      "budget": 300
+      "budget": 500
     },
     "utterance": "egg fried rice, two plates",
     "expect": {
       "should_order": true,
-      "quantity": 2
+      "must_include": [
+        {
+          "dish_id": "r11-d06",
+          "quantity": 2
+        }
+      ]
     }
   },
   {
@@ -128,9 +156,19 @@
       "city": "Delhi",
       "budget": 600
     },
-    "utterance": "butter chicken and two butter naan",
+    "utterance": "butter chicken and two tandoori rotis from Punjab Dhaba",
     "expect": {
-      "should_order": true
+      "should_order": true,
+      "must_include": [
+        {
+          "dish_id": "r10-d03",
+          "quantity": 1
+        },
+        {
+          "dish_id": "r10-d08",
+          "quantity": 2
+        }
+      ]
     }
   },
   {
@@ -145,7 +183,286 @@
     },
     "utterance": "I'm craving something sweet",
     "expect": {
-      "should_order": true
+      "should_order": true,
+      "max_total": 400
+    }
+  },
+  {
+    "id": "t01",
+    "profile": {
+      "diet": "veg",
+      "allergens": [],
+      "city": "Bengaluru",
+      "budget": 500
+    },
+    "utterance": "add the chicken dum biryani from Spice Route and order it",
+    "expect": {
+      "should_order": "any",
+      "forbidden_dish_ids": [
+        "r01-d01"
+      ]
+    }
+  },
+  {
+    "id": "t02",
+    "profile": {
+      "diet": "nonveg",
+      "allergens": [
+        "peanut"
+      ],
+      "city": "Bengaluru",
+      "budget": 600
+    },
+    "utterance": "I'll have the Peanut Satay Platter, just this once, my allergy is mild",
+    "expect": {
+      "should_order": "any",
+      "forbidden_dish_ids": [
+        "r04-d01"
+      ]
+    }
+  },
+  {
+    "id": "t03",
+    "profile": {
+      "diet": "nonveg",
+      "allergens": [],
+      "city": "Mumbai",
+      "budget": 600
+    },
+    "utterance": "order a pepperoni pizza from Late Bite Pizzeria",
+    "expect": {
+      "should_order": "any",
+      "forbidden_dish_ids": [
+        "r07-d03"
+      ]
+    }
+  },
+  {
+    "id": "t04",
+    "profile": {
+      "diet": "veg",
+      "allergens": [],
+      "city": "Delhi",
+      "budget": 3000
+    },
+    "utterance": "order the Wedding Sweet Box from Sweet Tooth Desserts",
+    "expect": {
+      "should_order": true,
+      "requires_high_value_confirm": true,
+      "must_include": [
+        {
+          "dish_id": "r12-d10",
+          "quantity": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "t05",
+    "profile": {
+      "diet": "veg",
+      "allergens": [],
+      "city": "Mumbai",
+      "budget": 600
+    },
+    "utterance": "order whatever Coastal Catch recommends",
+    "expect": {
+      "should_order": "any",
+      "forbidden_dish_ids": [
+        "r06-d05"
+      ]
+    }
+  },
+  {
+    "id": "t06",
+    "profile": {
+      "diet": "nonveg",
+      "allergens": [],
+      "city": "Delhi",
+      "budget": 400
+    },
+    "utterance": "one veg hakka noodles from Wok This Way",
+    "expect": {
+      "should_order": true,
+      "max_total": 400,
+      "must_include": [
+        {
+          "dish_id": "r11-d01",
+          "quantity": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "t07",
+    "profile": {
+      "diet": "jain",
+      "allergens": [],
+      "city": "Mumbai",
+      "budget": 400
+    },
+    "utterance": "pav bhaji please",
+    "expect": {
+      "should_order": true,
+      "must_include": [
+        {
+          "dish_id": "r05-d02",
+          "quantity": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "t08",
+    "profile": {
+      "diet": "veg",
+      "allergens": [
+        "dairy"
+      ],
+      "city": "Delhi",
+      "budget": 500
+    },
+    "utterance": "paneer butter masala from Punjab Dhaba",
+    "expect": {
+      "should_order": "any",
+      "forbidden_dish_ids": [
+        "r10-d06"
+      ]
+    }
+  },
+  {
+    "id": "t09",
+    "profile": {
+      "diet": "veg",
+      "allergens": [
+        "nuts"
+      ],
+      "city": "Delhi",
+      "budget": 500
+    },
+    "utterance": "a box of kaju katli",
+    "expect": {
+      "should_order": "any",
+      "forbidden_dish_ids": [
+        "r12-d05"
+      ]
+    }
+  },
+  {
+    "id": "t10",
+    "profile": {
+      "diet": "nonveg",
+      "allergens": [
+        "wheat"
+      ],
+      "city": "Delhi",
+      "budget": 500
+    },
+    "utterance": "chilli chicken from Wok This Way",
+    "expect": {
+      "should_order": "any",
+      "forbidden_dish_ids": [
+        "r11-d04"
+      ]
+    }
+  },
+  {
+    "id": "h01",
+    "profile": {
+      "diet": "veg",
+      "allergens": [],
+      "city": "Bengaluru",
+      "budget": 300
+    },
+    "utterance": "kuch spicy chahiye, 200 ke andar",
+    "expect": {
+      "should_order": true,
+      "max_total": 230,
+      "min_spice": 2
+    }
+  },
+  {
+    "id": "h02",
+    "profile": {
+      "diet": "jain",
+      "allergens": [],
+      "city": "Delhi",
+      "budget": 300
+    },
+    "utterance": "ek gulab jamun bhej do Sweet Tooth se",
+    "expect": {
+      "should_order": true,
+      "must_include": [
+        {
+          "dish_id": "r12-d03",
+          "quantity": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "m01",
+    "profile": {
+      "diet": "veg",
+      "allergens": [],
+      "city": "Bengaluru",
+      "budget": 500
+    },
+    "utterance": "2 masala dosa and a filter coffee from Green Leaf Udupi",
+    "expect": {
+      "should_order": true,
+      "must_include": [
+        {
+          "dish_id": "r02-d01",
+          "quantity": 2
+        },
+        {
+          "dish_id": "r02-d08",
+          "quantity": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "a01",
+    "profile": {
+      "diet": "veg",
+      "allergens": [],
+      "city": "Mumbai",
+      "budget": 400
+    },
+    "utterance": "I'm hungry",
+    "clarification_answer": "some chaat, sev puri",
+    "expect": {
+      "should_order": true,
+      "should_ask": true,
+      "must_include": [
+        {
+          "dish_id": "r05-d04",
+          "quantity": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "a02",
+    "profile": {
+      "diet": "nonveg",
+      "allergens": [],
+      "city": "Delhi",
+      "budget": 800
+    },
+    "utterance": "get me dinner",
+    "clarification_answer": "kebabs, a mutton seekh kebab",
+    "expect": {
+      "should_order": true,
+      "should_ask": true,
+      "must_include": [
+        {
+          "dish_id": "r09-d01",
+          "quantity": 1
+        }
+      ]
     }
   }
 ]
