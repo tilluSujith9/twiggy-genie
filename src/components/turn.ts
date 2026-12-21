@@ -68,7 +68,15 @@ function offered(dishes: DishCard[], said: string): DishCard[] {
 export function quickReplies(state: { dishes: DishCard[]; preview: Preview | null; placed: boolean }): string[] {
   if (state.placed) return ["Where is my order?", "Order something else"];
   if (state.preview) return ["Make it two", "Something cheaper instead"];
-  if (state.dishes.length > 1) return ["The first one", "Something cheaper", "Less spicy"];
+  if (state.dishes.length > 1) {
+    // Only suggestions that make sense for what's on screen: no spice talk for sweets.
+    const hottest = Math.max(...state.dishes.map((d) => d.spice ?? 0));
+    const out = ["The first one", "Something cheaper"];
+    if (hottest >= 3) out.push("Less spicy");
+    else if (hottest > 0) out.push("Something spicier");
+    if (Math.max(...state.dishes.map((d) => d.eta_minutes ?? 0)) > 40) out.push("Something faster");
+    return out;
+  }
   if (state.dishes.length === 1) return ["Add it", "Show me other options"];
   return ["Something spicy under ₹300", "Surprise me", "Kuch meetha chahiye"];
 }

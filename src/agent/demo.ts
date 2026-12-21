@@ -61,6 +61,35 @@ const offered = (search: { results?: { name: string; matching_dishes: Dish[] }[]
     .filter((d, i, all) => all.findIndex((o) => o.name === d.name) === i) // the data repeats names; list each once
     .slice(0, 3);
 
+type Filters = Record<string, unknown>;
+
+/** A follow-up ("less spicy", "cheaper", ...) as a change to the last search; null for a new request. */
+export function refine(said: string, prev: Filters, shown: Dish[]): Filters | null {
+  const t = said.toLowerCase();
+  const next: Filters = { ...prev };
+  if (/less spicy|not spicy|milder/.test(t)) {
+    delete next.spice_min;
+    next.spice_max = 2;
+  } else if (/spicier|more spicy/.test(t)) {
+    delete next.spice_max;
+    next.spice_min = 3;
+  } else if (/cheaper/.test(t) && shown.length) next.max_price = Math.min(...shown.map((d) => d.price)) - 1;
+  else if (/faster|quicker/.test(t) && shown.length) next.max_eta_minutes = Math.min(...shown.map((d) => d.eta_minutes ?? 60)) - 1;
+  else if (!/other options|more options|show me more/.test(t)) return null;
+  return next;
+}
+
+/** The input of the last search_restaurants call before the latest user message. */
+function lastSearchInput(prompt: Msg[]): Filters {
+  for (let i = prompt.length - 1; i >= 0; i--) {
+    const m = prompt[i];
+    if (m.role !== "assistant" || !Array.isArray(m.content)) continue;
+    const call = [...m.content].reverse().find((p) => p.type === "tool-call" && p.toolName === "search_restaurants") as { input?: unknown } | undefined;
+    if (call) return (typeof call.input === "string" ? safeJson(call.input) : call.input) ?? {};
+  }
+  return {};
+}
+
 /** The next step: a tool call, or the reply that ends the turn. */
 export function decideDemo(prompt: Msg[]): Decision {
   const lastUser = prompt.map((m) => m.role).lastIndexOf("user");
@@ -74,6 +103,10 @@ export function decideDemo(prompt: Msg[]): Decision {
     if (last.tool === "search_restaurants") {
       const top = offered(last.data as never);
       if (!top.length) {
+        const t = said.toLowerCase();
+        if (/cheaper/.test(t)) return { text: "Nothing cheaper is open right now. The dishes above are the best prices I found." };
+        if (/faster|quicker/.test(t)) return { text: "Nothing faster is open right now. The dishes above are the quickest I found." };
+        if (/less spicy|not spicy|milder|spicier|more spicy|other options|more options/.test(t)) return { text: `Nothing ${/spicier|more spicy/.test(t) ? "spicier" : /other|more options/.test(t) ? "else" : "milder"} fits right now. The dishes above are the closest I found.` };
         const q = searchFor(said).query;
         return { text: q ? `Nothing open near you has "${q}" on the menu. Ask me for a dish, a cuisine or a mood, and I'll find what's there.` : "I couldn't find anything open that fits. Want me to relax the price or the delivery time?" };
       }
@@ -103,6 +136,12 @@ export function decideDemo(prompt: Msg[]): Decision {
   if (ordinal && lastSearch) {
     const d = offered(lastSearch.data as never)[ORDINALS[ordinal]];
     if (d) return { tool: "add_to_cart", input: { dish_id: d.dish_id, quantity: 1 } };
+  }
+  if (lastSearch) {
+    const shown = offered(lastSearch.data as never);
+    if (/^\s*add it\b/i.test(said) && shown[0]) return { tool: "add_to_cart", input: { dish_id: shown[0].dish_id, quantity: 1 } };
+    const refined = refine(said, lastSearchInput(prompt.slice(0, lastUser)), shown);
+    if (refined) return { tool: "search_restaurants", input: refined };
   }
   return { tool: "search_restaurants", input: searchFor(said) };
 }

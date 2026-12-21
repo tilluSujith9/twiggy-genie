@@ -5,8 +5,21 @@ const dish = { dish_id: "D1", name: "x", price: 1, diet_type: "veg" as const, ja
 const preview = { confirmation_id: "c", high_value: false, cart: { total: 1, items: [] } };
 
 describe("quickReplies", () => {
-  it("offers picks when Genie listed dishes", () => {
-    expect(quickReplies({ dishes: [dish, dish], preview: null, placed: false })).toEqual(["The first one", "Something cheaper", "Less spicy"]);
+  it("offers picks that fit the dishes on screen", () => {
+    const spicy = { ...dish, spice: 4, eta_minutes: 25 };
+    expect(quickReplies({ dishes: [spicy, dish], preview: null, placed: false })).toEqual(["The first one", "Something cheaper", "Less spicy"]);
+  });
+  it("never offers spice changes for sweets", () => {
+    const sweet = { ...dish, name: "Gulab Jamun", spice: 0, eta_minutes: 25 };
+    expect(quickReplies({ dishes: [sweet, sweet], preview: null, placed: false })).toEqual(["The first one", "Something cheaper"]);
+  });
+  it("offers more heat when everything shown is mild", () => {
+    const mild = { ...dish, name: "Curd Rice", spice: 1, eta_minutes: 25 };
+    expect(quickReplies({ dishes: [mild, mild], preview: null, placed: false })).toEqual(["The first one", "Something cheaper", "Something spicier"]);
+  });
+  it("offers something faster only when the wait is long", () => {
+    const slow = { ...dish, name: "Gulab Jamun", spice: 0, eta_minutes: 50 };
+    expect(quickReplies({ dishes: [slow, slow], preview: null, placed: false })).toEqual(["The first one", "Something cheaper", "Something faster"]);
   });
   it("offers edits when a preview is waiting", () => {
     expect(quickReplies({ dishes: [], preview, placed: false })).toEqual(["Make it two", "Something cheaper instead"]);

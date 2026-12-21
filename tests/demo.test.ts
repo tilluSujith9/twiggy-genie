@@ -1,6 +1,6 @@
 // The scripted Genie used when GENIE_DEMO=1 (design work and walkthroughs without spending AI quota).
 import { describe, expect, it } from "vitest";
-import { decideDemo as decideTyped, searchFor } from "@/agent/demo";
+import { decideDemo as decideTyped, refine, searchFor } from "@/agent/demo";
 
 const decideDemo = (prompt: unknown[]) => decideTyped(prompt as never);
 
@@ -56,5 +56,38 @@ describe("decideDemo", () => {
   it("reads tool results that arrive as text blocks (how MCP results reach the model)", () => {
     const asText = { role: "tool" as const, content: [{ type: "tool-result" as const, toolCallId: "p", toolName: "preview_order", output: { type: "content", value: [{ type: "text", text: JSON.stringify({ confirmation_id: "cnf_x", cart: { total: 217, eta_minutes: 47 } }) }] } }] };
     expect((decideDemo([user("x"), call("preview_order", {}, "p"), asText]) as { text: string }).text).toBe("Your order comes to ₹217, arriving in about 47 min. Shall I place it?");
+  });
+});
+
+describe("refine (follow-ups adjust the last search)", () => {
+  const shown = [{ dish_id: "D1", name: "a", price: 200, spice: 4, eta_minutes: 45 }, { dish_id: "D2", name: "b", price: 150, spice: 3, eta_minutes: 30 }];
+  it("turns the heat down or up", () => {
+    expect(refine("Less spicy", { query: "curry", spice_min: 3 }, shown)).toEqual({ query: "curry", spice_max: 2 });
+    expect(refine("Something spicier", { query: "curry" }, shown)).toEqual({ query: "curry", spice_min: 3 });
+  });
+  it("goes cheaper than the cheapest shown", () => {
+    expect(refine("Something cheaper", { query: "jamun" }, shown)).toEqual({ query: "jamun", max_price: 149 });
+  });
+  it("goes faster than the quickest shown", () => {
+    expect(refine("Something faster", { query: "jamun" }, shown)).toEqual({ query: "jamun", max_eta_minutes: 29 });
+  });
+  it("repeats the search for other options, and leaves new requests alone", () => {
+    expect(refine("Show me other options", { query: "dosa" }, shown)).toEqual({ query: "dosa" });
+    expect(refine("biryani please", { query: "dosa" }, shown)).toBeNull();
+  });
+});
+
+describe("decideDemo when a follow-up finds nothing", () => {
+  const emptySearch = (said: string) => [
+    user(said),
+    call("search_restaurants", { query: "meetha", max_price: 99 }),
+    result("search_restaurants", { results: [] }),
+  ];
+  it("says nothing cheaper is open, not that 'cheaper' isn't on the menu", () => {
+    expect((decideDemo(emptySearch("Something cheaper")) as { text: string }).text).toBe("Nothing cheaper is open right now. The dishes above are the best prices I found.");
+  });
+  it("says the same plainly for faster and milder", () => {
+    expect((decideDemo(emptySearch("Something faster")) as { text: string }).text).toBe("Nothing faster is open right now. The dishes above are the quickest I found.");
+    expect((decideDemo(emptySearch("Less spicy")) as { text: string }).text).toBe("Nothing milder fits right now. The dishes above are the closest I found.");
   });
 });

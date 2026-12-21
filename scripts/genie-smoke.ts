@@ -9,8 +9,8 @@ import { seed } from "@/seed/seed";
 
 setNow(new Date("2026-12-21T13:00:00+05:30"));
 const db = await getDb();
-await seed(db, "data/sample");
-const { token } = await createEvalUser(db, ProfileInput.parse({ diet: "veg", allergens: ["peanut"], city: "Bengaluru", budget: 300 }));
+await seed(db, "data/twiggy_v1");
+const { token } = await createEvalUser(db, ProfileInput.parse({ diet: "veg", allergens: ["peanut"], city: "Bengaluru" }));
 const user = (await userFromToken(db, token))!;
 const messages: ModelMessage[] = [];
 
