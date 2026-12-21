@@ -16,6 +16,9 @@ const STEPS = ["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED
 const label = (s: string) => s.charAt(0) + s.slice(1).toLowerCase().replace(/_/g, " ");
 const time = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
 
+/** Same cap as the server (MAX_QUANTITY in domain/cart.ts); the server is what enforces it. */
+const MAX_PER_DISH = 20;
+
 /** The cart printed as a kitchen order ticket, with the live order underneath. */
 export function CartTicket({ cart, order, open, onToggle, onEdit }: { cart: CartView | null; order: OrderView | null; open: boolean; onToggle: () => void; onEdit: (dishId: string | null, quantity: number) => void }) {
   const count = cart?.items.reduce((n, i) => n + i.quantity, 0) ?? 0;
@@ -39,7 +42,7 @@ export function CartTicket({ cart, order, open, onToggle, onEdit }: { cart: Cart
                       {i.name}
                       <span className="ticket-edit">
                         <button type="button" onClick={() => onEdit(i.dish_id, i.quantity - 1)} aria-label={`One less ${i.name}`}>−</button>
-                        <button type="button" onClick={() => onEdit(i.dish_id, i.quantity + 1)} aria-label={`One more ${i.name}`}>+</button>
+                        <button type="button" onClick={() => onEdit(i.dish_id, i.quantity + 1)} aria-label={`One more ${i.name}`} disabled={i.quantity >= MAX_PER_DISH} title={i.quantity >= MAX_PER_DISH ? `Up to ${MAX_PER_DISH} per dish` : undefined}>+</button>
                         <button type="button" onClick={() => onEdit(i.dish_id, 0)} aria-label={`Remove ${i.name}`}>Remove</button>
                       </span>
                     </td>

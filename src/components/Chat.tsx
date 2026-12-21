@@ -52,7 +52,10 @@ export function Chat({ user }: { user: Profile }) {
         ? await fetch("/api/cart", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ dish_id: dishId, quantity }) })
         : await fetch("/api/cart", { method: "DELETE" });
       if (res.ok) setCart((await res.json()).cart);
-      else setNotes((n) => [...n, "Couldn't change the cart. Try again."]);
+      else {
+        const message = ((await res.json().catch(() => null)) as { error?: { message?: string } } | null)?.error?.message;
+        setNotes((n) => [...n, message ?? "Couldn't change the cart. Try again."]);
+      }
     },
     [],
   );
