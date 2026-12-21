@@ -6,7 +6,7 @@ const YES = /^(yes|yess+|yep|yeah|yup|ya|haan|han|ha|haa|ji|ji haan|sure|ok|okay
 // After the yes itself, only these words may follow ("yes please", "haan, place it", "yes, I confirm
 // the ₹2400 total"). Anything else ("yes, add a coke too", "ok I want biryani") is a new request.
 const CONFIRM_WORDS = new Set(
-  "yes yess yep yeah yup ya haan han ha haa ji sure ok okay okk confirm confirmed done go ahead place it the order please do kar de theek thik hai i total amount that's thats fine good sounds great thanks thank you rs inr".split(" "),
+  "yes yess yep yeah yup ya haan han ha haa ji sure ok okay okk confirm confirmed done go ahead place it the order please do kar de theek thik hai i total amount that's thats is fine good sounds great thanks thank you rs inr".split(" "),
 );
 
 /** True only for an unambiguous "yes" to the order preview: no question, no edits, no negation. */
@@ -61,6 +61,8 @@ export function gatePlaceOrder<T extends Record<string, ExecutableTool>>(tools: 
         if (!isExplicitYes(lastUserText)) return refusal("Show the preview and ask the user to confirm. place_order runs only after their next message is an explicit yes.");
         if (shownPreviews && !shownPreviews.has(args?.confirmation_id))
           return refusal("The user hasn't seen this preview. Show it and wait for their yes, then use the confirmation_id from the preview they saw.");
+        if (args?.confirm_high_value && !/confirm|\d{4}|\d,\d{3}/i.test(lastUserText))
+          return refusal("This order is above ₹2,000. Tell the user the total and ask them to confirm that amount; pass confirm_high_value only after they do.");
         return execute(args, options);
       },
     },

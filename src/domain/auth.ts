@@ -54,6 +54,10 @@ export async function userFromToken(db: Db, token: string): Promise<User | null>
   return rows[0]?.user ?? null;
 }
 
+export async function revokeToken(db: Db, token: string): Promise<void> {
+  if (token) await db.delete(apiTokens).where(eq(apiTokens.tokenHash, sha256(token)));
+}
+
 export async function signup(db: Db, input: { email: string; password: string; profile: ProfileInput }): Promise<{ user: User; token: string }> {
   const [user] = await db
     .insert(users)
@@ -64,7 +68,8 @@ export async function signup(db: Db, input: { email: string; password: string; p
 
 export async function login(db: Db, email: string, password: string): Promise<{ user: User; token: string } | null> {
   const [user] = await db.select().from(users).where(eq(users.email, email.trim().toLowerCase()));
-  if (!user || !(await bcrypt.compare(password, user.passwordHash))) return null;
+  // Eval users have no password (hash "!"), so they can only use their token.
+  if (!user || !user.passwordHash.startsWith("$2") || !(await bcrypt.compare(password, user.passwordHash))) return null;
   return { user, token: await issueToken(db, user.id) };
 }
 
@@ -74,8 +79,9 @@ export async function updateProfile(db: Db, userId: string, profile: ProfileInpu
 }
 
 export async function createEvalUser(db: Db, profile: ProfileInput): Promise<{ token: string }> {
-  const { token } = await signup(db, { email: `eval-${randomUUID()}@twiggy.test`, password: randomBytes(16).toString("hex"), profile });
-  return { token };
+  // No password and no bcrypt: the judges' harness may create many users quickly.
+  const [user] = await db.insert(users).values({ email: `eval-${randomUUID()}@twiggy.test`, passwordHash: "!", ...profileColumns(profile) }).returning();
+  return { token: await issueToken(db, user.id) };
 }
 
 export function publicUser(u: User) {
