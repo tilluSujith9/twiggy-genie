@@ -11,6 +11,9 @@ type Dish = { dish_id: string; name: string; price: number; spice?: number; eta_
 
 const KEYWORDS = ["biryani", "dosa", "idli", "paneer", "noodles", "chowmein", "momo", "pav", "chaat", "thali", "dal", "roti", "naan", "salad", "fish", "prawn", "chicken", "meetha", "dessert", "kulfi", "jamun", "rice", "curry", "roll", "soup"];
 const FILLER = new Set(["i", "want", "some", "a", "an", "the", "me", "please", "pls", "give", "get", "order", "can", "you", "for", "and", "something", "kuch", "chahiye", "do", "de", "dena", "bhai", "would", "like", "to", "have", "need", "hmm", "not", "sure", "ok", "okay", "maybe", "no", "nah", "wait", "yes", "yeah", "haan", "nahi", "hi", "hello", "hey", "thanks", "thank"]);
+/** "What's available?" and friends: show what's open rather than search for those words. */
+const BROWSE = /what'?s? ?(is )?(available|there|open|good)|whats available|what do you have|what (can|should) i (get|order|eat)|show me (the )?(menu|everything|options|what)|\bmenu\b|recommend|suggest/;
+const KINDS = "South Indian, North Indian, biryani, Chinese, street food, seafood, healthy bowls and desserts";
 const SPICE = ["not spicy", "mild", "medium", "spicy", "hot", "very hot"];
 const ORDINALS: Record<string, number> = { first: 0, "1st": 0, second: 1, "2nd": 1, third: 2, "3rd": 2 };
 
@@ -26,7 +29,7 @@ export function searchFor(text: string): Record<string, unknown> {
   const mins = t.match(/(\d+)\s*min/);
   if (mins) out.max_eta_minutes = Number(mins[1]);
   // A dish it has no keyword for: search the user's own words, so "chai" finds chai or nothing at all.
-  if (!Object.keys(out).length && !/surprise|anything|random/.test(t)) {
+  if (!Object.keys(out).length && !/surprise|anything|random/.test(t) && !BROWSE.test(t)) {
     const words = t.replace(/[^a-z\s]/g, " ").split(/\s+/).filter((w) => w && !FILLER.has(w));
     if (words.length) out.query = words.join(" ");
   }
@@ -54,6 +57,10 @@ const safeJson = (s: string) => {
 
 const results = (msgs: Msg[]) =>
   msgs.flatMap((m) => (m.role === "tool" ? m.content.filter((p) => p.type === "tool-result").map((p) => ({ tool: p.toolName, data: payload(p.output) })) : []));
+
+/** One dish per restaurant, as listed when browsing. */
+const browsed = (search: { results?: { name: string; matching_dishes: Dish[] }[] }) =>
+  (search.results ?? []).slice(0, 5).map((r) => ({ ...r.matching_dishes[0], restaurant: r.name }));
 
 const offered = (search: { results?: { name: string; matching_dishes: Dish[] }[] }) =>
   (search.results ?? [])
@@ -124,6 +131,14 @@ export function decideDemo(prompt: Msg[]): Decision {
   if (last) {
     if (last.data.error) return { text: `I can't do that: ${last.data.error.message}` };
     if (last.tool === "search_restaurants") {
+      const all = (last.data as { results?: { name: string; cuisines?: string[]; matching_dishes: Dish[] }[] }).results ?? [];
+      if (BROWSE.test(said.toLowerCase()) && !searchFor(said).query && all.length) {
+        const lines = all.slice(0, 5).map((r, i) => {
+          const d = r.matching_dishes[0];
+          return `${i + 1}. ${d.name} from ${r.name}${r.cuisines?.[0] ? ` (${r.cuisines[0]})` : ""}: ₹${d.price}, about ${d.eta_minutes} min`;
+        });
+        return { text: `Here's some of what's open near you:\n${lines.join("\n")}\nWant one of these, or tell me a cuisine or a mood.` };
+      }
       const top = offered(last.data as never);
       if (!top.length) {
         const t = said.toLowerCase();
@@ -131,7 +146,7 @@ export function decideDemo(prompt: Msg[]): Decision {
         if (/faster|quicker/.test(t)) return { text: "Nothing faster is open right now. The dishes above are the quickest I found." };
         if (/less spicy|not spicy|milder|spicier|more spicy|other options|more options/.test(t)) return { text: `Nothing ${/spicier|more spicy/.test(t) ? "spicier" : /other|more options/.test(t) ? "else" : "milder"} fits right now. The dishes above are the closest I found.` };
         const q = searchFor(said).query;
-        return { text: q ? `Nothing open near you has "${q}" on the menu. Ask me for a dish, a cuisine or a mood, and I'll find what's there.` : "I couldn't find anything open that fits. Want me to relax the price or the delivery time?" };
+        return { text: q ? `Nothing open near you has "${q}" on the menu. Twiggy has ${KINDS}. Say "show me what's available" to browse.` : "I couldn't find anything open that fits. Want me to relax the price or the delivery time?" };
       }
       const lines = top.map((d, i) => `${i + 1}. ${d.name} from ${d.restaurant}: ₹${d.price}, ${SPICE[d.spice ?? 0]}, about ${d.eta_minutes} min`);
       return { text: `Here are a few that fit:\n${lines.join("\n")}\nWhich one should I add?` };
@@ -162,7 +177,8 @@ export function decideDemo(prompt: Msg[]): Decision {
   const ordinal = Object.keys(ORDINALS).find((k) => said.toLowerCase().includes(k));
   const lastSearch = [...earlier].reverse().find((r) => r.tool === "search_restaurants");
   if (ordinal && lastSearch) {
-    const d = offered(lastSearch.data as never)[ORDINALS[ordinal]];
+    const wasBrowse = !Object.keys(lastSearchInput(prompt.slice(0, lastUser))).length;
+    const d = (wasBrowse ? browsed : offered)(lastSearch.data as never)[ORDINALS[ordinal]];
     if (d) return { tool: "add_to_cart", input: { dish_id: d.dish_id, quantity: 1 } };
   }
   if (lastSearch) {

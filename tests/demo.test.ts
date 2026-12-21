@@ -38,7 +38,7 @@ describe("decideDemo", () => {
     expect((d as { text: string }).text).toMatch(/Mushroom Biryani[\s\S]*\?$/);
   });
   it("adds the dish the user picks, then previews", () => {
-    const before = [user("biryani"), call("search_restaurants", {}), result("search_restaurants", search), { role: "assistant" as const, content: [{ type: "text" as const, text: "Which one?" }] }];
+    const before = [user("biryani"), call("search_restaurants", { query: "biryani" }), result("search_restaurants", search), { role: "assistant" as const, content: [{ type: "text" as const, text: "Which one?" }] }];
     expect(decideDemo([...before, user("the second one")])).toEqual({ tool: "add_to_cart", input: { dish_id: "D2", quantity: 1 } });
     expect(decideDemo([...before, user("Add 1 x Mushroom Biryani (D9) from Royal Co 19")])).toEqual({ tool: "add_to_cart", input: { dish_id: "D9", quantity: 1 } });
     expect(decideDemo([...before, user("the second one"), call("add_to_cart", {}), result("add_to_cart", { items: [] })])).toEqual({ tool: "preview_order", input: {} });
@@ -109,5 +109,36 @@ describe("decideDemo quantity changes", () => {
   it("shows the new total after changing it", () => {
     const changed = [...previewed, user("Make it two"), call("update_cart_item", { dish_id: "D1163", quantity: 2 }), result("update_cart_item", { items: [], total: 282 })];
     expect(decideDemo(changed)).toEqual({ tool: "preview_order", input: {} });
+  });
+});
+
+describe("decideDemo browsing", () => {
+  it("treats 'what's available' as a browse, not a dish name", () => {
+    for (const q of ["tell me whats available", "what do you have?", "show me the menu", "what can I order", "recommend something"])
+      expect(searchFor(q)).toEqual({});
+  });
+  it("lists what's open when browsing", () => {
+    const shown = { results: [
+      { name: "Sweet Corner 85", cuisines: ["Desserts"], matching_dishes: [{ dish_id: "D1", name: "Gulab Jamun", price: 120, spice: 0, eta_minutes: 30 }] },
+      { name: "Chaat Hub 1", cuisines: ["South Indian"], matching_dishes: [{ dish_id: "D2", name: "Masala Dosa", price: 150, spice: 2, eta_minutes: 40 }] },
+    ] };
+    const d = decideDemo([user("tell me whats available"), call("search_restaurants", {}), result("search_restaurants", shown)]) as { text: string };
+    expect(d.text).toMatch(/^Here's some of what's open near you:/);
+    expect(d.text).toMatch(/Gulab Jamun/);
+  });
+  it("names the kinds of food there are when a dish isn't on any menu", () => {
+    const d = decideDemo([user("pasta"), call("search_restaurants", { query: "pasta" }), result("search_restaurants", { results: [] })]) as { text: string };
+    expect(d.text).toBe('Nothing open near you has "pasta" on the menu. Twiggy has South Indian, North Indian, biryani, Chinese, street food, seafood, healthy bowls and desserts. Say "show me what\'s available" to browse.');
+  });
+});
+
+describe("decideDemo picks from the list it showed", () => {
+  it("'the second one' after browsing is the second dish listed", () => {
+    const shown = { results: [
+      { name: "A", cuisines: ["Desserts"], matching_dishes: [{ dish_id: "D1", name: "x", price: 1 }, { dish_id: "D9", name: "y", price: 1 }] },
+      { name: "B", cuisines: ["South Indian"], matching_dishes: [{ dish_id: "D2", name: "z", price: 1 }] },
+    ] };
+    const p = [user("what's available"), call("search_restaurants", {}), result("search_restaurants", shown), { role: "assistant" as const, content: [{ type: "text" as const, text: "Here's some of what's open near you" }] }, user("the second one")];
+    expect(decideDemo(p)).toEqual({ tool: "add_to_cart", input: { dish_id: "D2", quantity: 1 } });
   });
 });
