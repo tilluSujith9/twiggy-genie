@@ -1,9 +1,10 @@
 "use client";
-import { FoodArt } from "./FoodArt";
+import { artFor } from "./dishArt";
+import { DishArt } from "./GenieArt";
 
 export type CartView = {
   restaurant_name: string | null;
-  items: { dish_id: string; name: string; quantity: number; line_total: number }[];
+  items: { dish_id: string; name: string; price?: number; quantity: number; line_total: number }[];
   subtotal: number;
   delivery_fee: number;
   total: number;
@@ -26,72 +27,90 @@ const PROGRESS: Record<string, number> = { PLACED: 0, ACCEPTED: 0.12, PREPARING:
 function Route({ status }: { status: string }) {
   return (
     <div className="route" style={{ "--p": PROGRESS[status] ?? 0 } as React.CSSProperties} aria-hidden="true">
-      <FoodArt cuisine="North Indian" size={26} className="route-end" />
+      <DishArt id="thali" size={30} />
       <span className="route-line" />
       <svg className={`route-rider ${status === "OUT_FOR_DELIVERY" ? "is-moving" : ""}`} viewBox="0 0 40 28" width="34" height="24">
-        <circle cx="8" cy="21" r="5" fill="none" stroke="#16201a" strokeWidth="2.6" />
-        <circle cx="32" cy="21" r="5" fill="none" stroke="#16201a" strokeWidth="2.6" />
-        <path d="M8 21h12l6-9h6l3 9" fill="none" stroke="#16201a" strokeWidth="2.6" strokeLinejoin="round" />
-        <rect x="4" y="6" width="12" height="9" rx="2" fill="#e3a21a" />
-        <circle cx="25" cy="5" r="3.4" fill="#1e5b3a" />
+        <circle cx="8" cy="21" r="5" fill="none" stroke="#1B1F3B" strokeWidth="2.6" />
+        <circle cx="32" cy="21" r="5" fill="none" stroke="#1B1F3B" strokeWidth="2.6" />
+        <path d="M8 21h12l6-9h6l3 9" fill="none" stroke="#1B1F3B" strokeWidth="2.6" strokeLinejoin="round" />
+        <rect x="4" y="6" width="12" height="9" rx="2" fill="#FFD25E" />
+        <circle cx="25" cy="5" r="3.4" fill="#3E8BE0" />
       </svg>
-      <svg className="route-end" viewBox="0 0 24 24" width="24" height="24">
-        <path d="M3 11 12 3l9 8v10H3z" fill="#1e5b3a" />
-        <rect x="9.5" y="14" width="5" height="7" fill="#e3a21a" />
+      <svg viewBox="0 0 24 24" width="24" height="24">
+        <path d="M3 11 12 3l9 8v10H3z" fill="#1D5FA8" />
+        <rect x="9.5" y="14" width="5" height="7" fill="#FFD25E" />
       </svg>
     </div>
   );
 }
 
-/** The cart printed as a kitchen order ticket, with the live order underneath. */
-export function CartTicket({ cart, order, open, onToggle, onEdit }: { cart: CartView | null; order: OrderView | null; open: boolean; onToggle: () => void; onEdit: (dishId: string | null, quantity: number) => void }) {
-  const count = cart?.items.reduce((n, i) => n + i.quantity, 0) ?? 0;
+export type BillAction =
+  | { kind: "place"; total: number } // Genie has shown the final total for exactly this cart: this sends the user's yes
+  | { kind: "review" } // items but no preview yet: asks Genie for the final total first
+  | null;
+
+/** The order as a paper bill, from the user's design. The live order replaces it once placed. */
+export function CartTicket({ cart, order, action, busy, onAct, onEdit }: { cart: CartView | null; order: OrderView | null; action: BillAction; busy: boolean; onAct: () => void; onEdit: (dishId: string | null, quantity: number) => void }) {
+  const items = cart?.items ?? [];
+  const live = order && order.status !== "DELIVERED" && order.status !== "CANCELLED";
   return (
-    <aside className={`ticket-wrap ${open ? "is-open" : ""}`} aria-label="Cart">
-      <button className="ticket-bar" onClick={onToggle} aria-expanded={open}>
-        <span>{count ? `${count} item${count > 1 ? "s" : ""}` : order ? `Order ${label(order.status).toLowerCase()}` : "Cart is empty"}</span>
-        <strong>{count ? `₹${cart!.total}` : ""}</strong>
-      </button>
-      <div className="ticket">
-        <p className="ticket-head">TWIGGY</p>
-        {cart && cart.items.length ? (
+    <section className="bill" aria-label="Your bill">
+      <div className="bill-top" />
+      <div className="bill-paper">
+        <div className="bill-head">
+          <h2>Your bill</h2>
+          <span>{items.length ? cart!.restaurant_name : order && !items.length ? order.order_id : ""}</span>
+        </div>
+        <div className="bill-rule" />
+
+        {items.length > 0 && (
           <>
-            <p className="ticket-restaurant">{cart.restaurant_name}</p>
-            <table>
-              <tbody>
-                {cart.items.map((i) => (
-                  <tr key={i.dish_id} className="ticket-line">
-                    <td className="qty">{i.quantity}x</td>
-                    <td>
-                      {i.name}
-                      <span className="ticket-edit">
-                        <button type="button" onClick={() => onEdit(i.dish_id, i.quantity - 1)} aria-label={`One less ${i.name}`}>−</button>
+            <div className="bill-lines">
+              {items.map((i) => {
+                const art = artFor({ name: i.name });
+                return (
+                  <div key={i.dish_id} className="bill-line" data-line={i.dish_id}>
+                    <DishArt id={art.id} tile={art.tile} size={50} />
+                    <div className="bill-name">{i.name}</div>
+                    <div className="bill-amt">₹{i.line_total}</div>
+                    <div className="bill-sub">
+                      <span>₹{i.price ?? Math.round(i.line_total / i.quantity)} each</span>
+                      <span className="bill-qty">
+                        <button type="button" onClick={() => onEdit(i.dish_id, i.quantity - 1)} aria-label={i.quantity > 1 ? `One less ${i.name}` : `Remove ${i.name}`}>−</button>
+                        <span>{i.quantity}</span>
                         <button type="button" onClick={() => onEdit(i.dish_id, i.quantity + 1)} aria-label={`One more ${i.name}`} disabled={i.quantity >= MAX_PER_DISH} title={i.quantity >= MAX_PER_DISH ? `Up to ${MAX_PER_DISH} per dish` : undefined}>+</button>
-                        <button type="button" onClick={() => onEdit(i.dish_id, 0)} aria-label={`Remove ${i.name}`}>Remove</button>
                       </span>
-                    </td>
-                    <td className="amt">{i.line_total}</td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot>
-                <tr><td /><td>Delivery</td><td className="amt">{cart.delivery_fee}</td></tr>
-                <tr className="ticket-total"><td /><td>Total ₹</td><td className="amt">{cart.total}</td></tr>
-              </tfoot>
-            </table>
-            <p className="ticket-meta">Arrives in about {cart.eta_minutes} min</p>
-            {cart.over_budget && <p className="ticket-warn">Over your usual ₹{cart.budget}</p>}
-            <button type="button" className="ticket-clear" onClick={() => onEdit(null, 0)}>Clear cart</button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="bill-rule" />
+            <div className="bill-sums">
+              <div><span>Food</span><span>₹{cart!.subtotal}</span></div>
+              <div><span>Delivery</span><span>₹{cart!.delivery_fee}</span></div>
+            </div>
+            <div className="bill-total"><span>To pay</span><strong>₹{cart!.total}</strong></div>
+            {cart!.over_budget && <p className="bill-warn">This is over your usual ₹{cart!.budget}.</p>}
+            {action && (
+              <button type="button" className="bill-go" onClick={onAct} disabled={busy}>
+                {action.kind === "place" ? `Place order ₹${action.total}` : "Review my order"}
+              </button>
+            )}
+            <p className="bill-note">{action?.kind === "place" ? "Pay when it arrives" : `Arrives in about ${cart!.eta_minutes} min. Genie shows the final total before anything is ordered.`}</p>
+            <button type="button" className="bill-clear" onClick={() => onEdit(null, 0)}>Clear the bill</button>
           </>
-        ) : order ? null : (
-          <p className="ticket-empty">Nothing yet. Ask Genie for something and it lands here.</p>
         )}
-        {order && (
-          <div className="ticket-order" aria-live="polite">
-            <p className="ticket-restaurant">Order {order.order_id}</p>
+
+        {!items.length && !order && <p className="bill-empty">Nothing here yet. Ask Genie for a dish, or tap Add on one in the chat.</p>}
+
+        {order && !items.length && (
+          <div className="bill-order" aria-live="polite">
+            {order.status !== "CANCELLED" && <div className="stamp" role="status">{order.status === "DELIVERED" ? "Delivered" : "Order placed"}</div>}
+            <p className="bill-from">{order.restaurant_name}, ₹{order.total}</p>
             {order.status !== "CANCELLED" && <Route status={order.status} />}
             <ol className="track">
-              {(order.status === "CANCELLED" ? [...order.timeline.map((t) => t.status)] : STEPS).map((s) => {
+              {(order.status === "CANCELLED" ? order.timeline.map((t) => t.status) : STEPS).map((s) => {
                 const hit = order.timeline.find((t) => t.status === s);
                 return (
                   <li key={s} className={hit ? (s === order.status ? "now" : "done") : ""}>
@@ -100,10 +119,11 @@ export function CartTicket({ cart, order, open, onToggle, onEdit }: { cart: Cart
                 );
               })}
             </ol>
-            {order.status !== "DELIVERED" && order.status !== "CANCELLED" && <p className="ticket-meta">Expected by {time(order.estimated_delivery_at)}</p>}
+            {live && <p className="bill-note">Expected by {time(order.estimated_delivery_at)}</p>}
           </div>
         )}
       </div>
-    </aside>
+      <div className="bill-edge" aria-hidden="true" />
+    </section>
   );
 }

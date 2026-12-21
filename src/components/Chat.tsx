@@ -3,15 +3,18 @@ import { useChat } from "@ai-sdk/react";
 import { getToolOrDynamicToolName, isToolUIPart } from "ai";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CartTicket, type CartView, type OrderView } from "./CartTicket";
-import { GenieMark } from "./GenieMark";
+import { CourierFlyer, useCourier } from "./Courier";
+import { artFor, type ArtId } from "./dishArt";
+import { cuisineOfDish } from "./FoodArt";
+import { ArtDefs, GenieStage, type Mood } from "./GenieArt";
 import { Steps } from "./ToolTrace";
 import { MicButton, speak } from "./Voice";
 import { NearYou } from "./NearYou";
 import { activeOrder } from "./orders";
-import { quickReplies, readTurn } from "./turn";
+import { billAction, quickReplies, readTurn } from "./turn";
 import { Blocks, ConfirmCard, DishCards } from "./TurnExtras";
 
-type Profile = { name: string | null; city: string; diet: string; allergens: string[]; budget: number | null };
+type Profile = { name: string | null; address?: string | null; city: string; diet: string; allergens: string[]; budget: number | null };
 
 const DIET_LABEL: Record<string, string> = { veg: "Vegetarian", jain: "Jain", eggetarian: "Eggetarian", nonveg: "Non-veg" };
 /** Renders the little Markdown models use in chat: **bold** and `code`. */
@@ -25,14 +28,17 @@ function Rich({ text }: { text: string }) {
   );
 }
 
-const IDEAS = ["Something spicy under ₹300, here in 30 minutes", "Jain thali for two", "Kuch meetha chahiye, dairy-free"];
+const IDEAS = ["Something spicy under ₹300", "Jain thali for two", "Surprise me", "Kuch meetha chahiye"];
 
 export function Chat({ user }: { user: Profile }) {
   const { messages, sendMessage, status, error } = useChat();
   const [input, setInput] = useState("");
   const [cart, setCart] = useState<CartView | null>(null);
   const [order, setOrder] = useState<OrderView | null>(null);
-  const [ticketOpen, setTicketOpen] = useState(false);
+  const [mood, setMood] = useState<Mood>(null);
+  const [stage, setStage] = useState<{ dish: ArtId; pop: number }>({ dish: "thali", pop: 0 });
+  const courier = useCourier();
+  const moodTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [notes, setNotes] = useState<string[]>([]);
   const [readAloud, setReadAloud] = useState(false);
   const end = useRef<HTMLDivElement>(null);
@@ -110,110 +116,150 @@ export function Chat({ user }: { user: Profile }) {
 
   const [listening, setListening] = useState(false);
 
+  // The genie ponders while Genie works, cheers when the answer lands, and whirls when a dish is added.
+  const flash = useCallback((m: Mood) => {
+    clearTimeout(moodTimer.current);
+    setMood(m);
+    moodTimer.current = setTimeout(() => setMood(null), 1100);
+  }, []);
+  const wasBusy = useRef(false);
+  useEffect(() => {
+    if (busy) {
+      clearTimeout(moodTimer.current);
+      setMood("think");
+    } else if (wasBusy.current) flash("cheer");
+    wasBusy.current = busy;
+  }, [busy, flash]);
+  const showDish = useCallback((id: ArtId) => setStage((s) => (s.dish === id ? s : { dish: id, pop: s.pop + 1 })), []);
+
   const lastGenie = [...messages].reverse().find((m) => m.role === "assistant");
   const lastExtras = lastGenie ? readTurn(lastGenie.parts as never) : null;
   const placedNow = !!lastGenie?.parts.some((p) => isToolUIPart(p) && getToolOrDynamicToolName(p as never) === "place_order" && (p as { output?: { structuredContent?: { order_id?: string } } }).output?.structuredContent?.order_id);
-  const quick = lastExtras && messages[messages.length - 1]?.role === "assistant" ? quickReplies({ dishes: lastExtras.dishes, preview: lastExtras.preview, placed: placedNow }) : [];
+  const latestPreview = !busy && messages[messages.length - 1]?.role === "assistant" ? lastExtras?.preview ?? null : null;
+  const action = cart ? billAction(cart, latestPreview) : null;
+  const firstShown = lastExtras?.dishes[0];
+  useEffect(() => {
+    if (firstShown) showDish(artFor({ name: firstShown.name, cuisine: cuisineOfDish(firstShown.name), diet_type: firstShown.diet_type }).id);
+  }, [firstShown?.dish_id, showDish]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Suggestions are always there: starters before the first message, then replies that fit the last answer.
+  const quick = messages.length === 0 ? IDEAS : lastExtras && messages[messages.length - 1]?.role === "assistant" ? quickReplies({ dishes: lastExtras.dishes, preview: lastExtras.preview, placed: placedNow }) : [];
 
   function send(text: string) {
     if (!text.trim() || busy) return;
     void sendMessage({ text });
     setInput("");
   }
+  const sayYes = (p: { high_value: boolean; over_budget?: boolean; cart: { total: number } }) =>
+    send(p.high_value || p.over_budget ? `yes, I confirm the ₹${p.cart.total} total, place it` : "yes, place it");
 
+  const first = user.name ? user.name.split(" ")[0] : "";
   return (
-    <div className="genie">
-      <header className="genie-head">
-        <div className="genie-title">
-          <h1><GenieMark size={36} busy={busy} /> Genie</h1>
-          <div className="genie-links">
+    <div className="gapp">
+      <ArtDefs />
+      <header className="gapp-head">
+        <div className="gapp-brand">Twiggy Genie</div>
+        <div className="gapp-links">
+          <span className="gapp-addr">Delivering to {user.address || user.city[0].toUpperCase() + user.city.slice(1)}</span>
           <label className="read-aloud"><input type="checkbox" role="switch" className="switch" checked={readAloud} onChange={(e) => setReadAloud(e.target.checked)} /> <span className="read-label">Read replies aloud</span></label>
           <a href="/account">Account</a>
-          </div>
         </div>
-        <ul className="profile" aria-label="What Genie knows about you">
-          <li className="profile-diet">{DIET_LABEL[user.diet]}</li>
-          {user.allergens.map((a) => <li key={a} className="profile-no">no {a}</li>)}
-          {user.budget !== null && <li>under ₹{user.budget}</li>}
-          <li>{user.city[0].toUpperCase() + user.city.slice(1)}</li>
-        </ul>
       </header>
 
-      <main className="thread" aria-live="polite">
-        {messages.length === 0 && (
-          <div className="empty">
-            <p>What are you in the mood for{user.name ? `, ${user.name.split(" ")[0]}` : ""}?</p>
-            <div className="ideas">
-              {IDEAS.map((i) => (
-                <button key={i} onClick={() => send(i)}>{i}</button>
-              ))}
-            </div>
-            <NearYou onPick={send} />
+      <div className="gapp-main">
+        <section className="stage">
+          <h1>What are you craving{first ? `, ${first}` : ""}?</h1>
+          <ul className="profile" aria-label="What Genie knows about you">
+            <li className="profile-diet">{DIET_LABEL[user.diet]}</li>
+            {user.allergens.map((a) => <li key={a} className="profile-no">no {a}</li>)}
+            {user.budget !== null && <li>under ₹{user.budget}</li>}
+          </ul>
+          <GenieStage dish={stage.dish} mood={mood} pop={stage.pop} />
+        </section>
+
+        <section className="chatbox" aria-label="Chat with Genie">
+          <div className="chat-scroll" aria-live="polite">
+            <p className="say say-genie">Hi{first ? ` ${first}` : ""}, I'm Genie. Tell me your mood, your budget or a dish, and I'll build the order with you. I already know your diet and allergies.</p>
+            {messages.length === 0 && <NearYou onPick={send} />}
+            {messages.map((m, idx) => {
+              const extras = m.role === "assistant" ? readTurn(m.parts as never) : null;
+              const latest = idx === messages.length - 1 && !busy;
+              const live = idx === messages.length - 1 && busy;
+              const preview = extras?.preview;
+              if (m.role === "user")
+                return m.parts.map((part, i) => (part.type === "text" && part.text.trim() ? <p key={`${m.id}${i}`} className="say say-me">{part.text}</p> : null));
+              return (
+                <div key={m.id} className="genie-turn">
+                  <Steps parts={m.parts.filter(isToolUIPart)} live={live} />
+                  {m.parts.map((part, i) => (part.type === "text" && part.text.trim() ? <p key={i} className="say say-genie"><Rich text={part.text} /></p> : null))}
+                  {extras && <Blocks blocks={extras.blocked} />}
+                  {extras && (
+                    <DishCards
+                      dishes={extras.dishes}
+                      active={latest}
+                      onAdd={(d, from) => {
+                        const art = artFor({ name: d.name, cuisine: cuisineOfDish(d.name), diet_type: d.diet_type }).id;
+                        showDish(art);
+                        flash("whirl");
+                        courier.send({ art, dishId: d.dish_id, from });
+                        send(`Add 1 x ${d.name} (${d.dish_id}) from ${d.restaurant_name}`);
+                      }}
+                    />
+                  )}
+                  {preview && <ConfirmCard preview={preview} active={latest} onConfirm={() => sayYes(preview)} onChange={() => inputRef.current?.focus()} />}
+                </div>
+              );
+            })}
+            {notes.map((n, i) => <p key={`n${i}`} className="status-note">{n}</p>)}
+            {status === "submitted" && (
+              <p className="say say-genie thinking" role="status" aria-label="Genie is cooking up a reply">
+                <svg width="56" height="30" viewBox="0 0 56 30" fill="none" stroke="#1D5FA8" strokeWidth="5" strokeLinecap="round" aria-hidden="true">
+                  <path className="a steam" d="M10 26q-7-6 0-12t0-10" /><path className="a steam s2" d="M28 26q-7-6 0-12t0-10" /><path className="a steam s3" d="M46 26q-7-6 0-12t0-10" />
+                </svg>
+              </p>
+            )}
+            {error && <p className="form-error" role="alert">Genie couldn't answer: {error.message.replace(/\.$/, "")}. Send your message again.</p>}
+            <div ref={end} />
           </div>
-        )}
-        {messages.map((m, idx) => {
-          const extras = m.role === "assistant" ? readTurn(m.parts as never) : null;
-          const latest = idx === messages.length - 1 && !busy;
-          const live = idx === messages.length - 1 && busy;
-          const preview = extras?.preview;
-          if (m.role === "user")
-            return (
-              <div key={m.id} className="turn turn-user">
-                {m.parts.map((part, i) => (part.type === "text" && part.text.trim() ? <p key={i} className="bubble">{part.text}</p> : null))}
-              </div>
-            );
-          return (
-            <div key={m.id} className="turn turn-assistant">
-              <GenieMark size={30} busy={live} />
-              <div className="turn-body">
-              <Steps parts={m.parts.filter(isToolUIPart)} live={live} />
-              {m.parts.map((part, i) => (part.type === "text" && part.text.trim() ? <p key={i} className="bubble"><Rich text={part.text} /></p> : null))}
-              {extras && <Blocks blocks={extras.blocked} />}
-              {extras && <DishCards dishes={extras.dishes} active={latest} onAdd={(d) => send(`Add 1 x ${d.name} (${d.dish_id}) from ${d.restaurant_name}`)} />}
-              {preview && (
-                <ConfirmCard
-                  preview={preview}
-                  active={latest}
-                  onConfirm={() => send(preview.high_value || preview.over_budget ? `yes, I confirm the ₹${preview.cart.total} total, place it` : "yes, place it")}
-                  onChange={() => inputRef.current?.focus()}
-                />
-              )}
-              </div>
+          <div className="chat-foot">
+            <div className="prompts">
+              {!busy && quick.map((q) => (
+                <button key={q} type="button" onClick={() => send(q)}>{q}</button>
+              ))}
+              <svg ref={courier.homeRef} viewBox="30 105 140 145" width="50" height="52" aria-hidden="true" className="courier-home" style={{ opacity: courier.away ? 0 : 1 }}>
+                <g className="a bob"><use href="#ga-mini" width="200" height="250" /></g>
+              </svg>
             </div>
-          );
-        })}
-        {notes.map((n, i) => (
-          <p key={`n${i}`} className="status-note">{n}</p>
-        ))}
-        {status === "submitted" && <p className="thinking"><GenieMark size={30} busy /><span className="steam" aria-hidden="true"><i /><i /><i /></span>Genie is checking the kitchen…</p>}
-        {error && <p className="form-error" role="alert">Genie couldn't answer: {error.message.replace(/\.$/, "")}. Send your message again.</p>}
-        <div ref={end} />
-      </main>
+            <form className="ask" onSubmit={(e) => (e.preventDefault(), send(input))}>
+              <label htmlFor="msg" className="sr-only">Ask Genie for food</label>
+              <input id="msg" ref={inputRef} value={input} onChange={(e) => setInput(e.target.value)} placeholder={listening ? "Listening… press ✕ when you're done" : "Ask me for whatever you're craving"} autoComplete="off" />
+              <MicButton
+                typed={input}
+                onText={(t) => {
+                  setListening(true);
+                  setInput(t);
+                }}
+                onStop={() => {
+                  setListening(false);
+                  inputRef.current?.focus();
+                }}
+                disabled={busy}
+              />
+              <button className="ask-go" disabled={busy || !input.trim()}>Ask</button>
+            </form>
+          </div>
+        </section>
 
-      {!busy && quick.length > 0 && (
-        <div className="quick" aria-label="Quick replies">
-          {quick.map((q) => <button key={q} type="button" onClick={() => send(q)}>{q}</button>)}
-        </div>
-      )}
-      <form className="composer" onSubmit={(e) => (e.preventDefault(), send(input))}>
-        <label htmlFor="msg" className="sr-only">Message Genie</label>
-        <input id="msg" ref={inputRef} value={input} onChange={(e) => setInput(e.target.value)} placeholder={listening ? "Listening… press ✕ when you're done" : "Ask for a dish, a cuisine or a mood"} autoComplete="off" />
-        <MicButton
-          typed={input}
-          onText={(t) => {
-            setListening(true);
-            setInput(t);
-          }}
-          onStop={() => {
-            setListening(false);
-            inputRef.current?.focus();
-          }}
-          disabled={busy}
+        <CartTicket
+          cart={cart}
+          order={order}
+          action={action}
+          busy={busy}
+          onAct={() => (action?.kind === "place" && latestPreview ? sayYes(latestPreview) : send("Show me the final total for my order"))}
+          onEdit={editCart}
         />
-        <button className="primary" disabled={busy || !input.trim()}>Send</button>
-      </form>
-
-      <CartTicket cart={cart} order={order} open={ticketOpen} onToggle={() => setTicketOpen((o) => !o)} onEdit={editCart} />
+      </div>
+      <CourierFlyer flyRef={courier.flyRef} carry={courier.carry} />
     </div>
   );
 }

@@ -19,6 +19,13 @@ describe("searchFor", () => {
     expect(searchFor("biryani please")).toEqual({ query: "biryani" });
     expect(searchFor("kuch meetha chahiye")).toEqual({ query: "meetha" });
   });
+  it("searches for the user's own words when it knows no keyword", () => {
+    expect(searchFor("chai please")).toEqual({ query: "chai" });
+    expect(searchFor("I want some masala chai")).toEqual({ query: "masala chai" });
+  });
+  it("shows anything for a surprise", () => {
+    expect(searchFor("Surprise me")).toEqual({});
+  });
 });
 
 describe("decideDemo", () => {

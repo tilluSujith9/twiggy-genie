@@ -14,7 +14,10 @@ describe("quickReplies", () => {
   it("offers tracking once an order is placed", () => {
     expect(quickReplies({ dishes: [], preview: null, placed: true })).toEqual(["Where is my order?", "Order something else"]);
   });
-  it("offers nothing otherwise", () => {
-    expect(quickReplies({ dishes: [], preview: null, placed: false })).toEqual([]);
+  it("always offers something to ask next", () => {
+    expect(quickReplies({ dishes: [], preview: null, placed: false })).toEqual(["Something spicy under ₹300", "Surprise me", "Kuch meetha chahiye"]);
+  });
+  it("offers to add a single suggested dish", () => {
+    expect(quickReplies({ dishes: [{ name: "Masala Dosa" }] as never, preview: null, placed: false })).toEqual(["Add it", "Show me other options"]);
   });
 });

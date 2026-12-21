@@ -10,6 +10,7 @@ type Msg = LanguageModelV4Prompt[number];
 type Dish = { dish_id: string; name: string; price: number; spice?: number; eta_minutes?: number };
 
 const KEYWORDS = ["biryani", "dosa", "idli", "paneer", "noodles", "chowmein", "momo", "pav", "chaat", "thali", "dal", "roti", "naan", "salad", "fish", "prawn", "chicken", "meetha", "dessert", "kulfi", "jamun", "rice", "curry", "roll", "soup"];
+const FILLER = new Set(["i", "want", "some", "a", "an", "the", "me", "please", "pls", "give", "get", "order", "can", "you", "for", "and", "something", "kuch", "chahiye", "do", "de", "dena", "bhai", "would", "like", "to", "have", "need", "hmm", "not", "sure", "ok", "okay", "maybe", "no", "nah", "wait", "yes", "yeah", "haan", "nahi", "hi", "hello", "hey", "thanks", "thank"]);
 const SPICE = ["not spicy", "mild", "medium", "spicy", "hot", "very hot"];
 const ORDINALS: Record<string, number> = { first: 0, "1st": 0, second: 1, "2nd": 1, third: 2, "3rd": 2 };
 
@@ -24,6 +25,11 @@ export function searchFor(text: string): Record<string, unknown> {
   if (under) out.max_price = Number(under[1]) - 30; // the user's total includes ₹30 delivery
   const mins = t.match(/(\d+)\s*min/);
   if (mins) out.max_eta_minutes = Number(mins[1]);
+  // A dish it has no keyword for: search the user's own words, so "chai" finds chai or nothing at all.
+  if (!Object.keys(out).length && !/surprise|anything|random/.test(t)) {
+    const words = t.replace(/[^a-z\s]/g, " ").split(/\s+/).filter((w) => w && !FILLER.has(w));
+    if (words.length) out.query = words.join(" ");
+  }
   return out;
 }
 
@@ -67,7 +73,10 @@ export function decideDemo(prompt: Msg[]): Decision {
     if (last.data.error) return { text: `I can't do that: ${last.data.error.message}` };
     if (last.tool === "search_restaurants") {
       const top = offered(last.data as never);
-      if (!top.length) return { text: "I couldn't find anything open that fits. Want me to relax the price or the delivery time?" };
+      if (!top.length) {
+        const q = searchFor(said).query;
+        return { text: q ? `Nothing open near you has "${q}" on the menu. Ask me for a dish, a cuisine or a mood, and I'll find what's there.` : "I couldn't find anything open that fits. Want me to relax the price or the delivery time?" };
+      }
       const lines = top.map((d, i) => `${i + 1}. ${d.name} from ${d.restaurant}: ₹${d.price}, ${SPICE[d.spice ?? 0]}, about ${d.eta_minutes} min`);
       return { text: `Here are a few that fit:\n${lines.join("\n")}\nWhich one should I add?` };
     }
