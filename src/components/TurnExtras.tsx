@@ -1,5 +1,6 @@
 "use client";
 import { cuisineOfDish, FoodArt } from "./FoodArt";
+import { photoFor } from "./photos";
 import { SlideToConfirm } from "./SlideToConfirm";
 import type { Block, DishCard, Preview } from "./turn";
 
@@ -46,7 +47,10 @@ export function DishCards({ dishes, onAdd, active }: { dishes: DishCard[]; onAdd
     <ul className="dishes" aria-label="Suggested dishes">
       {dishes.map((d, i) => (
         <li key={d.dish_id} className="dish" style={{ "--i": i } as React.CSSProperties}>
-          <FoodArt cuisine={cuisineOfDish(d.name)} size={84} className="dish-art" />
+          {(() => {
+            const src = photoFor({ name: d.name, diet_type: d.diet_type, cuisine: cuisineOfDish(d.name) });
+            return src ? <img src={src} alt="" className="dish-art dish-photo" loading="lazy" /> : <FoodArt cuisine={cuisineOfDish(d.name)} size={84} className="dish-art" />;
+          })()}
           <div className="dish-top">
             <DietMark diet={d.diet_type} />
             {d.jain && <span className="dish-tag">Jain</span>}

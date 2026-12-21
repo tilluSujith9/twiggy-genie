@@ -1,7 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { FoodArt } from "@/components/FoodArt";
 
 const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"];
 const ALLERGENS = ["peanut", "tree nut", "dairy", "gluten", "egg", "soy", "shellfish", "sesame"];
@@ -47,7 +46,12 @@ export default function LoginPage() {
   return (
     <main className="auth">
       <section className="auth-intro">
-        <FoodArt cuisine="North Indian" size={520} className="auth-thali" />
+        <div className="collage" aria-hidden="true">
+          <img src="/food/thali-1.jpg" alt="" className="c1" />
+          <img src="/food/dosa-2.jpg" alt="" className="c2" />
+          <img src="/food/pavbhaji-1.jpg" alt="" className="c3" />
+          <img src="/food/sweets-2.jpg" alt="" className="c4" />
+        </div>
         <div className="auth-copy">
           <h1>Twiggy Genie</h1>
           <p>Tell Genie what you feel like eating. It knows your diet and allergies, and it never orders without your yes.</p>

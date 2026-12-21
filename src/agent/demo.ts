@@ -50,7 +50,10 @@ const results = (msgs: Msg[]) =>
   msgs.flatMap((m) => (m.role === "tool" ? m.content.filter((p) => p.type === "tool-result").map((p) => ({ tool: p.toolName, data: payload(p.output) })) : []));
 
 const offered = (search: { results?: { name: string; matching_dishes: Dish[] }[] }) =>
-  (search.results ?? []).flatMap((r) => r.matching_dishes.slice(0, 2).map((d) => ({ ...d, restaurant: r.name }))).slice(0, 3);
+  (search.results ?? [])
+    .flatMap((r) => r.matching_dishes.slice(0, 2).map((d) => ({ ...d, restaurant: r.name })))
+    .filter((d, i, all) => all.findIndex((o) => o.name === d.name) === i) // the data repeats names; list each once
+    .slice(0, 3);
 
 /** The next step: a tool call, or the reply that ends the turn. */
 export function decideDemo(prompt: Msg[]): Decision {

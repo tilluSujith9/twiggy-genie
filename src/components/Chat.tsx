@@ -127,7 +127,7 @@ export function Chat({ user }: { user: Profile }) {
         <div className="genie-title">
           <h1><GenieMark size={36} busy={busy} /> Genie</h1>
           <div className="genie-links">
-          <label className="read-aloud"><input type="checkbox" role="switch" className="switch" checked={readAloud} onChange={(e) => setReadAloud(e.target.checked)} /> Read replies aloud</label>
+          <label className="read-aloud"><input type="checkbox" role="switch" className="switch" checked={readAloud} onChange={(e) => setReadAloud(e.target.checked)} /> <span className="read-label">Read replies aloud</span></label>
           <a href="/account">Account</a>
           </div>
         </div>

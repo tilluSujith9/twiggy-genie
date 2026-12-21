@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { FoodArt } from "./FoodArt";
+import { restaurantPhoto } from "./photos";
 
 type Place = { restaurant_id: string; name: string; cuisines: string[]; rating: number; eta_minutes: number; is_open: boolean };
 
@@ -27,7 +28,10 @@ export function NearYou({ onPick }: { onPick: (text: string) => void }) {
         {places.map((p, i) => (
           <li key={p.restaurant_id} style={{ "--i": i } as React.CSSProperties}>
             <button type="button" onClick={() => onPick(`What's good at ${p.name}?`)}>
-              <FoodArt cuisine={p.cuisines[0]} size={72} className="near-art" />
+              {(() => {
+                const src = restaurantPhoto(p.cuisines[0], p.restaurant_id);
+                return src ? <img src={src} alt="" className="near-art near-photo" loading="lazy" /> : <FoodArt cuisine={p.cuisines[0]} size={72} className="near-art" />;
+              })()}
               <span className="near-name">{p.name}</span>
               <span className="near-facts">
                 <span>{p.cuisines[0]}</span> <span aria-label={`rated ${p.rating}`}>★ {p.rating}</span> <span>{p.eta_minutes} min</span>

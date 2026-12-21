@@ -1,5 +1,6 @@
 "use client";
 import { getToolOrDynamicToolName, type UIMessage } from "ai";
+import { photoFor } from "./photos";
 import { payload } from "./turn";
 
 type ToolPart = { type: string; state: string; input?: any; output?: any; errorText?: string };
@@ -73,6 +74,18 @@ const ICON: Record<string, string> = {
   cancel_order: "M6 6l12 12M18 6 6 18",
 };
 
+/** A stack of photos of what the search found. */
+function Found({ data }: { data: any }) {
+  const dishes: { name: string; diet_type: "veg" | "egg" | "nonveg" }[] = (data?.results ?? []).flatMap((r: any) => r.matching_dishes ?? []);
+  const srcs = [...new Set(dishes.map((d) => photoFor(d)).filter(Boolean))].slice(0, 4) as string[];
+  if (!srcs.length) return null;
+  return (
+    <span className="found" aria-hidden="true">
+      {srcs.map((s, i) => <img key={s} src={s} alt="" style={{ "--i": i } as React.CSSProperties} />)}
+    </span>
+  );
+}
+
 /** Genie's steps for one turn, lighting up as they finish; folds into "How Genie got here" afterwards. */
 export function Steps({ parts, live }: { parts: UIMessage["parts"]; live: boolean }) {
   if (!parts.length) return null;
@@ -98,6 +111,7 @@ export function Steps({ parts, live }: { parts: UIMessage["parts"]; live: boolea
             </svg>
             <span className="step-name">{LABELS[r.name] ?? r.name}</span>
             <span className="step-detail">{r.detail}</span>
+            {r.name === "search_restaurants" && r.done && !r.failed && <Found data={payload(r.p.output)} />}
             <code>{r.name}({describeInput(r.p.input)})</code>
           </li>
         ))}
