@@ -6,6 +6,7 @@ import { DomainError } from "./errors";
 import { etaMinutes, haversineKm } from "./geo";
 import { checkDish, sanitiseUntrusted } from "./guardrails";
 import { restaurantOpen } from "./hours";
+import { fromHindi } from "./hindi";
 import { expandTerms } from "./synonyms";
 
 export const SearchInput = z.object({
@@ -104,7 +105,8 @@ export async function searchRestaurants(db: Db, user: User, input: SearchInput, 
   const rs = await db.select().from(restaurants).where(eq(restaurants.city, user.city));
   if (!rs.length) return [];
   const ds = await db.select().from(dishes).where(inArray(dishes.restaurantId, rs.map((r) => r.id)));
-  const q = input.query ? expandTerms(words(input.query), input.query) : [];
+  const query = input.query ? fromHindi(input.query) : "";
+  const q = query ? expandTerms(words(query), query) : [];
   const cuisine = input.cuisine?.toLowerCase();
 
   const hits: RestaurantHit[] = [];

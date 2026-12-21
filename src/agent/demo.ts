@@ -1,3 +1,4 @@
+import { fromHindi } from "@/domain/hindi";
 // A scripted Genie for GENIE_DEMO=1: design work and walkthroughs without spending AI quota.
 // It is a stand-in for the model only. Every action still goes through the real MCP tools, the
 // cart and order rules, and the yes-gate on place_order.
@@ -19,7 +20,7 @@ const ORDINALS: Record<string, number> = { first: 0, "1st": 0, second: 1, "2nd":
 
 /** Search filters from a casual request. */
 export function searchFor(text: string): Record<string, unknown> {
-  const t = text.toLowerCase();
+  const t = fromHindi(text).toLowerCase();
   const out: Record<string, unknown> = {};
   const word = KEYWORDS.find((k) => t.includes(k));
   if (word) out.query = word;
@@ -123,7 +124,9 @@ function lastSearchInput(prompt: Msg[]): Filters {
 /** The next step: a tool call, or the reply that ends the turn. */
 export function decideDemo(prompt: Msg[]): Decision {
   const lastUser = prompt.map((m) => m.role).lastIndexOf("user");
-  const said = lastUser >= 0 ? textOf(prompt[lastUser]) : "";
+  const raw = lastUser >= 0 ? textOf(prompt[lastUser]) : "";
+  const hi = /[\u0900-\u097F]/.test(raw); // they wrote Hindi: answer in Hindi
+  const said = fromHindi(raw);
   const thisTurn = results(prompt.slice(lastUser + 1));
   const earlier = results(prompt.slice(0, lastUser));
   const last = thisTurn[thisTurn.length - 1];
@@ -146,18 +149,22 @@ export function decideDemo(prompt: Msg[]): Decision {
         if (/faster|quicker/.test(t)) return { text: "Nothing faster is open right now. The dishes above are the quickest I found." };
         if (/less spicy|not spicy|milder|spicier|more spicy|other options|more options/.test(t)) return { text: `Nothing ${/spicier|more spicy/.test(t) ? "spicier" : /other|more options/.test(t) ? "else" : "milder"} fits right now. The dishes above are the closest I found.` };
         const q = searchFor(said).query;
+        if (hi && q) return { text: `आपके पास खुले किसी रेस्टोरेंट में "${q}" नहीं है। Twiggy पर ${KINDS} मिलते हैं।` };
         return { text: q ? `Nothing open near you has "${q}" on the menu. Twiggy has ${KINDS}. Say "show me what's available" to browse.` : "I couldn't find anything open that fits. Want me to relax the price or the delivery time?" };
       }
       const lines = top.map((d, i) => `${i + 1}. ${d.name} from ${d.restaurant}: ₹${d.price}, ${SPICE[d.spice ?? 0]}, about ${d.eta_minutes} min`);
+      if (hi) return { text: `ये विकल्प मिले:\n${top.map((d, i) => `${i + 1}. ${d.name}, ${d.restaurant}: ₹${d.price}, लगभग ${d.eta_minutes} मिनट`).join("\n")}\nकौन-सा जोड़ दूँ?` };
       return { text: `Here are a few that fit:\n${lines.join("\n")}\nWhich one should I add?` };
     }
     if (last.tool === "add_to_cart" || last.tool === "update_cart_item") return { tool: "preview_order", input: {} };
     if (last.tool === "preview_order") {
       const p = last.data as { cart?: { total: number; eta_minutes?: number | null }; eta_minutes?: number };
+      if (hi) return { text: `आपका ऑर्डर ₹${p.cart?.total} का है, लगभग ${p.cart?.eta_minutes ?? p.eta_minutes} मिनट में पहुँचेगा। ऑर्डर कर दूँ?` };
       return { text: `Your order comes to ₹${p.cart?.total}, arriving in about ${p.cart?.eta_minutes ?? p.eta_minutes} min. Shall I place it?` };
     }
     if (last.tool === "place_order") {
       const o = last.data as { order_id?: string };
+      if (hi) return { text: `हो गया! ऑर्डर ${o.order_id} दे दिया है। आगे की जानकारी यहीं मिलती रहेगी।` };
       return { text: `Done. Order ${o.order_id} is placed, and I'll keep you posted as it moves.` };
     }
     return { text: "Done." };

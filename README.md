@@ -113,7 +113,10 @@ The full per-intent report for run 3 is in [`evals/results/results.md`](evals/re
 ## Bonus features (all live)
 
 - **Voice ordering**: speak into the mic, edit the words if needed, then send; replies can be read aloud.
-- **Hinglish**: "kuch meetha chahiye", "haan, kar do", "thoda kam spicy" all work, including as the "yes".
+- **Hinglish and Hindi**: "kuch meetha chahiye", "haan, kar do", "thoda kam spicy" all work, and so does
+  Hindi in Devanagari: switch the mic to हिं and say "मुझे डोसा चाहिए", "पहला वाला", "दो कर दो",
+  "हाँ, ऑर्डर कर दो". Genie answers in Hindi and reads it aloud in a Hindi voice. The code-level yes
+  gate reads Hindi too: "हाँ" places the previewed order, "हाँ, एक और डोसा भी" does not.
 - **Group orders**: the host taps "Invite friends" on the bill and shares the link. Friends open it
   without an account, type their name and add dishes to the host's bill; the bill shows who added what.
   Their dishes go through the host's allergen, diet and closed-restaurant checks in code, the link

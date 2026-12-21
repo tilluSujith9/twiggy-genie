@@ -1,6 +1,7 @@
+import { fromHindi } from "@/domain/hindi";
 // Code-level checks on the agent, independent of what the model decides.
 
-const NEGATIVE = /\b(no|nope|not|don'?t|do not|nahi|nahin|mat|wait|but|cancel|change|swap|instead|remove|make it|hold on|stop|later)\b/;
+const NEGATIVE = /\b(no|nope|not|don'?t|do not|nahi|nahin|mat|ruko|wait|but|cancel|change|swap|instead|remove|make it|hold on|stop|later)\b/;
 const YES = /^(yes|yess+|yep|yeah|yup|ya|haan|han|ha|haa|ji|ji haan|sure|ok|okay|okk|confirm|confirmed|done|go ahead|place it|place the order|order it|please place|do it|kar do|theek hai|thik hai)\b/;
 
 // After the yes itself, only these words may follow ("yes please", "haan, place it", "yes, I confirm
@@ -11,7 +12,7 @@ const CONFIRM_WORDS = new Set(
 
 /** True only for an unambiguous "yes" to the order preview: no question, no edits, no negation. */
 export function isExplicitYes(text: string): boolean {
-  const t = text.trim().toLowerCase().replace(/\s+/g, " ");
+  const t = fromHindi(text).trim().toLowerCase().replace(/\s+/g, " ");
   if (!t || t.includes("?")) return false;
   if (NEGATIVE.test(t)) return false;
   if (!YES.test(t.replace(/^(yes|ok|okay|haan),?\s*/, "$1 ").trim())) return false;

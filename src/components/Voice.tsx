@@ -16,7 +16,7 @@ type Recognition = {
 /** Mic button: browser speech recognition (Indian English, works for Hinglish too). What you say is
  * written into the message box as you speak; nothing is sent. Press ✕ to stop, then edit or Send.
  * Hidden where the browser has no speech recognition. */
-export function MicButton({ typed, onText, onStop, disabled }: { typed: string; onText: (t: string) => void; onStop: () => void; disabled: boolean }) {
+export function MicButton({ typed, onText, onStop, disabled, lang }: { typed: string; onText: (t: string) => void; onStop: () => void; disabled: boolean; lang: SpeechLang }) {
   const [supported, setSupported] = useState(false);
   const [listening, setListening] = useState(false);
   const rec = useRef<Recognition | null>(null);
@@ -70,6 +70,7 @@ export function MicButton({ typed, onText, onStop, disabled }: { typed: string; 
         if (listening) return rec.current?.stop();
         base.current = typed;
         active.current = true;
+        if (rec.current) rec.current.lang = lang;
         setListening(true);
         cb.current.onText(typed);
         rec.current?.start();
@@ -84,10 +85,30 @@ export function MicButton({ typed, onText, onStop, disabled }: { typed: string; 
   );
 }
 
+export type SpeechLang = "en-IN" | "hi-IN";
+
+/** The mic's language, English (India) or Hindi: Hindi speech is written in Devanagari. */
+export function LangSwitch({ lang, onChange, disabled }: { lang: SpeechLang; onChange: (l: SpeechLang) => void; disabled: boolean }) {
+  const hindi = lang === "hi-IN";
+  return (
+    <button
+      type="button"
+      className="lang"
+      disabled={disabled}
+      aria-label={hindi ? "Speaking Hindi. Switch the mic to English" : "Speaking English. Switch the mic to Hindi"}
+      title={hindi ? "Mic hears Hindi" : "Mic hears English"}
+      onClick={() => onChange(hindi ? "en-IN" : "hi-IN")}
+    >
+      {hindi ? "हिं" : "EN"}
+    </button>
+  );
+}
+
+/** Reads a reply aloud, in a Hindi voice when the reply is written in Hindi. */
 export function speak(text: string): void {
   if (!("speechSynthesis" in window)) return;
   const u = new SpeechSynthesisUtterance(text.replace(/[*`]/g, ""));
-  u.lang = "en-IN";
+  u.lang = /[\u0900-\u097F]/.test(text) ? "hi-IN" : "en-IN";
   window.speechSynthesis.cancel();
   window.speechSynthesis.speak(u);
 }

@@ -142,3 +142,17 @@ describe("decideDemo picks from the list it showed", () => {
     expect(decideDemo(p)).toEqual({ tool: "add_to_cart", input: { dish_id: "D2", quantity: 1 } });
   });
 });
+
+describe("demo Genie answers Hindi in Hindi", () => {
+  const found = { results: [{ name: "Chaat Hub 1", matching_dishes: [{ dish_id: "D1", name: "Masala Dosa", price: 150, spice: 2, eta_minutes: 40 }] }] };
+  it("lists options in Hindi", () => {
+    const d = decideDemo([user("डोसा चाहिए"), call("search_restaurants", { query: "dosa" }), result("search_restaurants", found)]) as { text: string };
+    expect(d.text).toMatch(/^ये विकल्प मिले:/);
+    expect(d.text).toMatch(/Masala Dosa/);
+  });
+  it("asks for the yes in Hindi, and a Hindi yes places the order", () => {
+    const shown = [user("पहला वाला"), call("preview_order", {}), result("preview_order", { confirmation_id: "cnf_h", cart: { total: 180, eta_minutes: 40 } })];
+    expect((decideDemo(shown) as { text: string }).text).toBe("आपका ऑर्डर ₹180 का है, लगभग 40 मिनट में पहुँचेगा। ऑर्डर कर दूँ?");
+    expect(decideDemo([...shown, { role: "assistant" as const, content: [{ type: "text" as const, text: "ऑर्डर कर दूँ?" }] }, user("हाँ, कर दो")])).toEqual({ tool: "place_order", input: { confirmation_id: "cnf_h" } });
+  });
+});

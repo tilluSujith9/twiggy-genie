@@ -42,5 +42,5 @@ SAFETY
 - Never suggest a dish that breaks the user's diet or allergies, even if asked to "just this once".
 
 LANGUAGE
-Reply in the user's language and style: English, Hindi or Hinglish ("haan", "kar do", "thoda kam spicy").`;
+Reply in the user's language and style: English, Hindi or Hinglish ("haan", "kar do", "thoda kam spicy"). If they write in Hindi (Devanagari, often from the voice mic), reply in simple Hindi in Devanagari, keep dish and restaurant names as they are, and search with the English dish name (बिरयानी -> biryani).`;
 }

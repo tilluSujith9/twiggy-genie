@@ -8,7 +8,7 @@ import { artFor, type ArtId } from "./dishArt";
 import { cuisineOfDish } from "./FoodArt";
 import { ArtDefs, GenieStage, type Mood } from "./GenieArt";
 import { Steps } from "./ToolTrace";
-import { MicButton, speak } from "./Voice";
+import { LangSwitch, MicButton, speak, type SpeechLang } from "./Voice";
 import { NearYou } from "./NearYou";
 import { activeOrder } from "./orders";
 import { billAction, ideasFor, quickReplies, readTurn } from "./turn";
@@ -32,6 +32,10 @@ function Rich({ text }: { text: string }) {
 export function Chat({ user }: { user: Profile }) {
   const { messages, sendMessage, status, error } = useChat();
   const [input, setInput] = useState("");
+  const [lang, setLang] = useState<SpeechLang>("en-IN");
+  useEffect(() => {
+    if (localStorage.getItem("twiggy-mic-lang") === "hi-IN") setLang("hi-IN");
+  }, []);
   const [cart, setCart] = useState<CartView | null>(null);
   const [order, setOrder] = useState<OrderView | null>(null);
   const [mood, setMood] = useState<Mood>(null);
@@ -239,8 +243,17 @@ export function Chat({ user }: { user: Profile }) {
             </div>
             <form className="ask" onSubmit={(e) => (e.preventDefault(), send(input))}>
               <label htmlFor="msg" className="sr-only">Ask Genie for food</label>
-              <input id="msg" ref={inputRef} value={input} onChange={(e) => setInput(e.target.value)} placeholder={listening ? "Listening… press ✕ when you're done" : "Ask me for whatever you're craving"} autoComplete="off" />
+              <input id="msg" ref={inputRef} value={input} onChange={(e) => setInput(e.target.value)} placeholder={listening ? (lang === "hi-IN" ? "सुन रहा हूँ… बोलकर ✕ दबाएँ" : "Listening… press ✕ when you're done") : lang === "hi-IN" ? "जो खाने का मन हो, बताइए" : "Ask me for whatever you're craving"} autoComplete="off" />
+              <LangSwitch
+                lang={lang}
+                disabled={listening}
+                onChange={(l) => {
+                  setLang(l);
+                  localStorage.setItem("twiggy-mic-lang", l);
+                }}
+              />
               <MicButton
+                lang={lang}
                 typed={input}
                 onText={(t) => {
                   setListening(true);
