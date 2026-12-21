@@ -1,3 +1,8 @@
-export default function Home() {
-  return <main>Twiggy Genie</main>;
+import { redirect } from "next/navigation";
+import { currentUser } from "@/lib/session";
+
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
+  redirect((await currentUser()) ? "/genie" : "/login");
 }

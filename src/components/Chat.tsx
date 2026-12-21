@@ -1,0 +1,126 @@
+"use client";
+import { useChat } from "@ai-sdk/react";
+import { getToolOrDynamicToolName, isToolUIPart } from "ai";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { CartTicket, type CartView, type OrderView } from "./CartTicket";
+import { ToolTrace } from "./ToolTrace";
+
+type Profile = { name: string | null; city: string; diet: string; allergens: string[]; budget: number };
+
+const DIET_LABEL: Record<string, string> = { veg: "Vegetarian", jain: "Jain", eggetarian: "Eggetarian", nonveg: "Non-veg" };
+/** Renders the little Markdown models use in chat: **bold** and `code`. */
+function Rich({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((t, i) =>
+        t.startsWith("**") ? <strong key={i}>{t.slice(2, -2)}</strong> : t.startsWith("`") ? <code key={i}>{t.slice(1, -1)}</code> : t,
+      )}
+    </>
+  );
+}
+
+const IDEAS = ["Something spicy under ₹300, here in 30 minutes", "Jain thali for two", "Kuch meetha chahiye, dairy-free"];
+
+export function Chat({ user }: { user: Profile }) {
+  const { messages, sendMessage, status, error } = useChat();
+  const [input, setInput] = useState("");
+  const [cart, setCart] = useState<CartView | null>(null);
+  const [order, setOrder] = useState<OrderView | null>(null);
+  const [ticketOpen, setTicketOpen] = useState(false);
+  const [notes, setNotes] = useState<string[]>([]);
+  const end = useRef<HTMLDivElement>(null);
+  const busy = status === "submitted" || status === "streaming";
+
+  const refreshCart = useCallback(async () => {
+    const res = await fetch("/api/cart");
+    if (res.ok) setCart((await res.json()).cart);
+  }, []);
+
+  useEffect(() => {
+    void refreshCart();
+  }, [refreshCart]);
+
+  // Refresh the ticket whenever a tool finishes; follow any order Genie places.
+  const toolOutputs = messages.flatMap((m) => m.parts.filter((p) => isToolUIPart(p) && p.state === "output-available"));
+  useEffect(() => {
+    void refreshCart();
+    const placed = [...toolOutputs].reverse().find((p) => getToolOrDynamicToolName(p as never) === "place_order");
+    const data = (placed as any)?.output?.structuredContent;
+    if (data?.order_id && data.order_id !== order?.order_id) setOrder(data);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [toolOutputs.length]);
+
+  // Live tracking: the server pushes each status change (SSE).
+  useEffect(() => {
+    if (!order?.order_id) return;
+    const source = new EventSource(`/api/orders/${order.order_id}/stream`);
+    let last = "";
+    source.onmessage = (e) => {
+      const next = JSON.parse(e.data) as OrderView;
+      setOrder(next);
+      if (next.status !== last && last) setNotes((n) => [...n, `Order ${next.order_id}: ${next.status.replace(/_/g, " ").toLowerCase()}`]);
+      last = next.status;
+      if (next.status === "DELIVERED" || next.status === "CANCELLED") source.close();
+    };
+    return () => source.close();
+  }, [order?.order_id]);
+
+  // Block body on purpose: newer browsers return a Promise from scrollIntoView, and React would call it as a cleanup.
+  useEffect(() => {
+    end.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [messages, notes]);
+
+  function send(text: string) {
+    if (!text.trim() || busy) return;
+    void sendMessage({ text });
+    setInput("");
+  }
+
+  return (
+    <div className="genie">
+      <header className="genie-head">
+        <h1>Genie</h1>
+        <p>
+          {DIET_LABEL[user.diet]}
+          {user.allergens.length ? `, no ${user.allergens.join(", ")}` : ""}, usually under ₹{user.budget}, delivering in {user.city[0].toUpperCase() + user.city.slice(1)}
+        </p>
+      </header>
+
+      <main className="thread" aria-live="polite">
+        {messages.length === 0 && (
+          <div className="empty">
+            <p>What are you in the mood for{user.name ? `, ${user.name.split(" ")[0]}` : ""}?</p>
+            <div className="ideas">
+              {IDEAS.map((i) => (
+                <button key={i} onClick={() => send(i)}>{i}</button>
+              ))}
+            </div>
+          </div>
+        )}
+        {messages.map((m) => (
+          <div key={m.id} className={`turn turn-${m.role}`}>
+            {m.parts.map((part, i) => {
+              if (part.type === "text" && part.text.trim()) return <p key={i} className="bubble"><Rich text={part.text} /></p>;
+              if (isToolUIPart(part)) return <ToolTrace key={i} part={part} />;
+              return null;
+            })}
+          </div>
+        ))}
+        {notes.map((n, i) => (
+          <p key={`n${i}`} className="status-note">{n}</p>
+        ))}
+        {status === "submitted" && <p className="thinking">Genie is looking…</p>}
+        {error && <p className="form-error" role="alert">Genie couldn't answer: {error.message}. Send your message again.</p>}
+        <div ref={end} />
+      </main>
+
+      <form className="composer" onSubmit={(e) => (e.preventDefault(), send(input))}>
+        <label htmlFor="msg" className="sr-only">Message Genie</label>
+        <input id="msg" value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask for a dish, a cuisine or a mood" autoComplete="off" />
+        <button className="primary" disabled={busy || !input.trim()}>Send</button>
+      </form>
+
+      <CartTicket cart={cart} order={order} open={ticketOpen} onToggle={() => setTicketOpen((o) => !o)} />
+    </div>
+  );
+}
