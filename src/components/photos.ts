@@ -31,11 +31,70 @@ export const PHOTOS: Photo[] = [
   p("salad-2", "veg", "Healthy", ["salad", "bowl", "quinoa", "sprout"]),
 ];
 
+/**
+ * One photo per dish in the dataset (public/food/dish/), keyed by its name without the size or
+ * combo, with the diet the photo shows. Credits in public/food/CREDITS.md.
+ */
+export const DISH_PHOTO_DIET: Record<string, Diet> = {
+  "Aloo Paratha": "veg",
+  "Bhel Puri": "veg",
+  "Butter Chicken": "nonveg",
+  "Chettinad Chicken": "nonveg",
+  "Chicken Kathi Roll": "nonveg",
+  "Chilli Paneer": "veg",
+  "Chocolate Brownie": "egg",
+  "Chole Bhature": "veg",
+  "Crab Masala": "nonveg",
+  "Dabeli": "veg",
+  "Dal Makhani": "veg",
+  "Egg Biryani": "egg",
+  "Egg Fried Rice": "egg",
+  "Fish Fry": "nonveg",
+  "Fruit Custard": "veg",
+  "Grilled Chicken Bowl": "nonveg",
+  "Gulab Jamun": "veg",
+  "Hyderabadi Chicken Biryani": "nonveg",
+  "Idli Sambar": "veg",
+  "Jeera Rice": "veg",
+  "Kadai Paneer": "veg",
+  "Kung Pao Chicken": "nonveg",
+  "Lemon Rice": "veg",
+  "Masala Dosa": "veg",
+  "Medu Vada": "veg",
+  "Millet Khichdi": "veg",
+  "Mutton Biryani": "nonveg",
+  "Mysore Masala Dosa": "veg",
+  "Paneer Biryani": "veg",
+  "Paneer Butter Masala": "veg",
+  "Paneer Tikka Salad": "veg",
+  "Pani Puri": "veg",
+  "Pav Bhaji": "veg",
+  "Peanut Chikki": "veg",
+  "Prawn Curry": "nonveg",
+  "Quinoa Salad": "veg",
+  "Rasmalai": "veg",
+  "Rava Upma": "veg",
+  "Rogan Josh": "nonveg",
+  "Schezwan Fried Rice": "veg",
+  "Sprouts Chaat": "veg",
+  "Vada Pav": "veg",
+  "Veg Dum Biryani": "veg",
+  "Veg Hakka Noodles": "veg",
+  "Veg Manchurian": "veg",
+  "Veg Thali": "veg",
+};
+const baseName = (name: string) => name.replace(/\s*\(.*?\)\s*/g, " ").replace(/\s+/g, " ").trim();
+const fileFor = (name: string) => `/food/dish/${name.toLowerCase().replace(/[^a-z]+/g, "-")}.jpg`;
+
 const allowed = (photo: Diet, dish: Diet) => photo === "veg" || (photo === "egg" && dish !== "veg") || (photo === "nonveg" && dish === "nonveg");
 const pick = (list: Photo[], key: string) => (list.length ? list[[...key].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % list.length].src : null);
 
 /** A photo for a dish: by dish word first, then cuisine; null means "use the drawn plate". */
 export function photoFor(dish: { name: string; diet_type: Diet; cuisine?: string }): string | null {
+  // The dish's own photo, when it is one of the dataset's dishes and safe for this diet.
+  const own = baseName(dish.name);
+  const ownDiet = DISH_PHOTO_DIET[own];
+  if (ownDiet && allowed(ownDiet, dish.diet_type)) return fileFor(own);
   const n = dish.name.toLowerCase();
   const safe = PHOTOS.filter((ph) => allowed(ph.diet, dish.diet_type));
   // Longest matching word wins ("pav bhaji" over "pav"), so the photo is as specific as it can be.
@@ -48,6 +107,12 @@ export function photoFor(dish: { name: string; diet_type: Diet; cuisine?: string
   }
   if (byWord.length) return pick(byWord, dish.name);
   return pick(safe.filter((ph) => ph.cuisine === dish.cuisine), dish.name);
+}
+
+/** A dish's own photo by name, for rows already in a cart (so already safe for this user). */
+export function ownPhoto(name: string): string | null {
+  const own = baseName(name);
+  return DISH_PHOTO_DIET[own] ? fileFor(own) : null;
 }
 
 /** A restaurant's photo by cuisine; vegetarian photos only, since anyone may be looking. */

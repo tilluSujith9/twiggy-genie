@@ -6,6 +6,7 @@ import { DishCards } from "@/components/TurnExtras";
 import { artFor } from "@/components/dishArt";
 import type { DishCard } from "@/components/turn";
 import { uniqueMenu } from "@/components/groupMenu";
+import { ownPhoto } from "@/components/photos";
 
 type View = {
   host: string;
@@ -69,6 +70,7 @@ export default function GroupPage({ params }: { params: Promise<{ code: string }
   if (!view) return <main className="gapp group" aria-busy="true" />;
 
   const expired = new Date(view.expires_at) <= new Date();
+  const count = view.cart.items.reduce((n, i) => n + i.quantity, 0);
   const menu: DishCard[] = uniqueMenu(view.menu).map((d) => ({ ...d, restaurant_name: view.restaurant?.name ?? "" }));
 
   return (
@@ -85,7 +87,7 @@ export default function GroupPage({ params }: { params: Promise<{ code: string }
 
       {view.cart.items.length > 0 && (
         <a className="group-peek" href="#group-bill">
-          {view.host}&apos;s bill: {view.cart.items.reduce((n, i) => n + i.quantity, 0)} items, ₹{view.cart.items.reduce((s, i) => s + i.line_total, 0)}
+          {view.host}&apos;s bill: {count} {count === 1 ? "item" : "items"}, ₹{view.cart.items.reduce((s, i) => s + i.line_total, 0)}
         </a>
       )}
       <div className="gapp-main">
@@ -121,7 +123,7 @@ export default function GroupPage({ params }: { params: Promise<{ code: string }
               <ul className="bill-lines">
                 {view.cart.items.map((i) => (
                   <li key={i.dish_id} className="bill-line">
-                    <DishArt id={artFor({ name: i.name }).id} size={46} />
+                    {ownPhoto(i.name) ? <img className="bill-pic" src={ownPhoto(i.name)!} alt="" width={46} height={46} /> : <DishArt id={artFor({ name: i.name }).id} size={46} />}
                     <span className="bill-name">
                       {i.quantity} × {i.name}
                     </span>

@@ -1,6 +1,7 @@
 "use client";
 import { artFor } from "./dishArt";
 import { DishArt } from "./GenieArt";
+import { ownPhoto } from "./photos";
 import { GroupInvite } from "./GroupInvite";
 
 export type CartView = {
@@ -71,7 +72,7 @@ export function CartTicket({ cart, order, action, busy, onAct, onEdit, onGroupSt
                 const art = artFor({ name: i.name });
                 return (
                   <div key={i.dish_id} className="bill-line" data-line={i.dish_id}>
-                    <DishArt id={art.id} tile={art.tile} size={50} />
+                    {ownPhoto(i.name) ? <img className="bill-pic" src={ownPhoto(i.name)!} alt="" width={50} height={50} /> : <DishArt id={art.id} tile={art.tile} size={50} />}
                     <div className="bill-name">{i.name}</div>
                     <div className="bill-amt">₹{i.line_total}</div>
                     <div className="bill-sub">
