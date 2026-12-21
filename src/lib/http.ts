@@ -40,8 +40,11 @@ export function sessionCookie(token: string): string {
 type Ctx = { db: Db; req: Request; user: User | null; params: Record<string, string> };
 
 /** Wraps a route: provides db and user, maps known errors to JSON error responses. */
-export function route(fn: (ctx: Ctx) => Promise<Response>, opts: { auth?: boolean } = { auth: true }) {
-  return async (req: Request, context?: { params?: Promise<Record<string, string>> }): Promise<Response> => {
+type RouteContext = { params: Promise<any> };
+type Handler = ((req: Request) => Promise<Response>) & ((req: Request, context: RouteContext) => Promise<Response>);
+
+export function route(fn: (ctx: Ctx) => Promise<Response>, opts: { auth?: boolean } = { auth: true }): Handler {
+  return async (req: Request, context?: RouteContext): Promise<Response> => {
     try {
       const db = await getDb();
       const user = await getUserFromRequest(req, db);
