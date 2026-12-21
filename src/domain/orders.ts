@@ -98,7 +98,7 @@ export async function placeOrder(db: Db, user: User, input: { confirmation_id: s
     throw new DomainError("CART_CHANGED", "The cart changed after the preview. Call preview_order again and show the user the new total.");
   if (c.highValue && input.confirm_high_value !== true)
     throw new DomainError("HIGH_VALUE_NOT_CONFIRMED", `The total ₹${c.total} is above ₹${HIGH_VALUE_THRESHOLD}. Ask the user to confirm this amount, then pass confirm_high_value: true.`);
-  if (cart.total > user.defaultBudget && input.confirm_over_budget !== true)
+  if (user.defaultBudget !== null && cart.total > user.defaultBudget && input.confirm_over_budget !== true)
     throw new DomainError("OVER_BUDGET_NOT_CONFIRMED", `The total ₹${cart.total} is over the user's budget of ₹${user.defaultBudget}. Ask whether they want to go over it, then pass confirm_over_budget: true.`);
   await assertOrderable(db, user, cart);
 

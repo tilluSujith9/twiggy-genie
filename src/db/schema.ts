@@ -14,7 +14,7 @@ export const users = pgTable("users", {
   lng: doublePrecision("lng").notNull(),
   diet: dietEnum("diet").notNull(),
   allergens: text("allergens").array().notNull().default([]),
-  defaultBudget: integer("default_budget").notNull(),
+  defaultBudget: integer("default_budget"), // null: no budget limit
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -36,6 +36,7 @@ export const restaurants = pgTable("restaurants", {
   rating: real("rating").notNull(),
   opensAt: text("opens_at").notNull(),
   closesAt: text("closes_at").notNull(),
+  isOpenFlag: boolean("is_open").notNull().default(true), // the dataset's is_open: false = takes no orders
   description: text("description"),
 });
 

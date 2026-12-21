@@ -8,7 +8,7 @@ import { MicButton, speak } from "./Voice";
 import { readTurn } from "./turn";
 import { Blocks, ConfirmCard, DishCards } from "./TurnExtras";
 
-type Profile = { name: string | null; city: string; diet: string; allergens: string[]; budget: number };
+type Profile = { name: string | null; city: string; diet: string; allergens: string[]; budget: number | null };
 
 const DIET_LABEL: Record<string, string> = { veg: "Vegetarian", jain: "Jain", eggetarian: "Eggetarian", nonveg: "Non-veg" };
 /** Renders the little Markdown models use in chat: **bold** and `code`. */
@@ -120,7 +120,7 @@ export function Chat({ user }: { user: Profile }) {
         </div>
         <p>
           {DIET_LABEL[user.diet]}
-          {user.allergens.length ? `, no ${user.allergens.join(", ")}` : ""}, usually under ₹{user.budget}, delivering in {user.city[0].toUpperCase() + user.city.slice(1)}
+          {user.allergens.length ? `, no ${user.allergens.join(", ")}` : ""}{user.budget !== null ? `, usually under ₹${user.budget}` : ""}, delivering in {user.city[0].toUpperCase() + user.city.slice(1)}
         </p>
       </header>
 

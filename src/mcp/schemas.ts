@@ -43,7 +43,7 @@ export const Cart = z.object({
   delivery_fee: z.number(),
   total: z.number(),
   eta_minutes: z.number().nullable(),
-  budget: z.number(),
+  budget: z.number().nullable(),
   over_budget: z.boolean(),
   cart_hash: z.string(),
 });

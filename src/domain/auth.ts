@@ -13,7 +13,7 @@ export const ProfileInput = z.object({
   diet: z.enum(["veg", "jain", "eggetarian", "nonveg"]),
   allergens: z.array(z.string()).default([]),
   city: z.string().refine((c) => normaliseCity(c) in CITY_CENTRES, "Unknown city"),
-  budget: z.number().int().positive().max(100000),
+  budget: z.number().int().positive().max(100000).optional().describe("Optional. Without it there is no budget limit."),
   address: z.string().max(300).optional(),
   name: z.string().max(100).optional(),
   lat: z.number().min(-90).max(90).optional(),
@@ -30,7 +30,7 @@ function profileColumns(p: ProfileInput) {
     city,
     lat: p.lat ?? centre.lat,
     lng: p.lng ?? centre.lng,
-    defaultBudget: p.budget,
+    defaultBudget: p.budget ?? null,
     address: p.address ?? null,
     name: p.name ?? null,
   };

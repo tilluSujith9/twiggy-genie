@@ -1,7 +1,7 @@
 "use client";
 import type { Block, DishCard, Preview } from "./turn";
 
-const SPICE = ["Not spicy", "Mild", "Medium", "Hot"];
+const SPICE = ["Not spicy", "Mild", "Medium", "Spicy", "Hot", "Very hot"];
 
 /** India's food marks: green square with a dot (veg), brown triangle (non-veg), yellow for egg. */
 function DietMark({ diet }: { diet: DishCard["diet_type"] }) {

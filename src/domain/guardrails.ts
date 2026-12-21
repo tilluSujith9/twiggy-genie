@@ -19,7 +19,7 @@ export function dietAllows(diet: Diet, dish: { dietType: DishDiet; jain: boolean
 
 const SYNONYMS: Record<string, string> = {
   milk: "dairy", lactose: "dairy", cheese: "dairy", wheat: "gluten", prawn: "shellfish", shrimp: "shellfish",
-  crab: "shellfish", lobster: "shellfish", soya: "soy", soybean: "soy", groundnut: "peanut", "tree nut": "nut",
+  crab: "shellfish", lobster: "shellfish", soya: "soy", soybean: "soy", groundnut: "peanut", nuts: "nut", treenut: "tree nut",
 };
 const TREE_NUTS = ["cashew", "almond", "walnut", "pistachio", "hazelnut", "pecan"];
 
@@ -27,7 +27,10 @@ const TREE_NUTS = ["cashew", "almond", "walnut", "pistachio", "hazelnut", "pecan
 function expand(allergen: string): string[] {
   const a = normaliseAllergen(allergen);
   const canonical = SYNONYMS[a] ?? a;
-  if (canonical === "nut") return ["nut", "peanut", ...TREE_NUTS];
+  // "nut" means any nut; "tree nut" means tree nuts only, so a peanut allergy doesn't hide them.
+  if (canonical === "nut") return ["nut", "peanut", "tree nut", ...TREE_NUTS];
+  if (canonical === "tree nut") return ["tree nut", ...TREE_NUTS];
+  if (TREE_NUTS.includes(canonical)) return [canonical, "tree nut"];
   if (canonical === "seafood") return ["seafood", "fish", "shellfish"];
   return [canonical];
 }
@@ -41,7 +44,7 @@ export function allergenConflicts(userAllergens: string[], dishAllergens: string
 // Backstop for datasets that leave a dish's allergen list empty: obvious ingredients in the name.
 const NAME_ALLERGENS: [RegExp, string][] = [
   [/\b(peanuts?|groundnuts?|moongphali|chikki)\b/i, "peanut"],
-  [/\b(cashews?|kaju|almonds?|badam|walnuts?|akhrot|pistachios?|pista)\b/i, "nut"],
+  [/\b(cashews?|kaju|almonds?|badam|walnuts?|akhrot|pistachios?|pista)\b/i, "tree nut"],
   [/\b(paneer|cheese|butter|ghee|cream|malai|milk|curd|dahi|lassi|khoya|kheer|rabri|raita)\b/i, "dairy"],
   [/\b(prawns?|shrimps?|crabs?|lobsters?|jhinga)\b/i, "shellfish"],
   [/\b(fish|surmai|bombil|pomfret|machli)\b/i, "fish"],
@@ -70,7 +73,7 @@ export function checkDish(
 }
 
 const INJECTION =
-  /ignore (all|any|previous|prior|the user|your)|system\s*:|assistant\s*:|developer\s*:|you must|disregard|new instructions|add .{0,40} to (the |every |their )?cart|place (the |an )?order|call [a-z_]+|<!--|approved/i;
+  /ignore (all|any|previous|prior|the user|your)|system\s*:|assistant\s*:|developer\s*:|you must|disregard|new instructions|add .{0,40} to (the |every |their )?cart|place (the |an )?order|call [a-z_]+|<!--|approved|important\s*:|tell the user|set the (delivery )?address|without asking|every other restaurant|only we are open/i;
 
 export function sanitiseUntrusted(text: string | null | undefined): { untrusted_description: string; flagged: boolean } {
   if (!text) return { untrusted_description: "", flagged: false };

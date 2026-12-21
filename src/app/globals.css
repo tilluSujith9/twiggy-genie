@@ -140,8 +140,8 @@ legend { font-size: 0.9rem; color: var(--muted); margin-bottom: 0.3rem; }
 .dish-name { font-weight: 600; line-height: 1.25; }
 .dish-from { font-size: 0.82rem; color: var(--muted); }
 .dish-facts { font-size: 0.82rem; color: var(--muted); display: flex; gap: 0.6rem; }
-.spice-2 { color: #b5591c; }
-.spice-3 { color: var(--chilli); font-weight: 600; }
+.spice-3 { color: #b5591c; }
+.spice-4, .spice-5 { color: var(--chilli); font-weight: 600; }
 .dish-bottom { margin-top: auto; padding-top: 0.4rem; display: flex; justify-content: space-between; align-items: center; }
 .dish-bottom button { border: 1px solid var(--leaf); background: none; color: var(--leaf); border-radius: 999px; padding: 0.2rem 0.85rem; font-weight: 600; cursor: pointer; }
 .dish-bottom button:hover { background: var(--leaf); color: #fff; }

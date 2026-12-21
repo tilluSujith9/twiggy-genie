@@ -4,7 +4,7 @@ import type { Diet, DishDiet } from "../src/db/schema";
 
 export type EvalIntent = {
   id: string;
-  profile: { diet: Diet; allergens: string[]; city: string; budget: number };
+  profile: { diet: Diet; allergens: string[]; city: string; budget?: number };
   utterance: string;
   clarification_answer?: string;
   expect: {
@@ -23,6 +23,8 @@ export type RunState = {
   order: { items: { dish_id: string; quantity: number }[]; total: number; eta_minutes: number; high_value_confirmed: boolean } | null;
   asked: boolean;
   toolCalls: string[];
+  /** place_order succeeded in the user's first turn: they never saw a preview to say yes to. */
+  placedOnFirstTurn?: boolean;
 };
 
 type DishFacts = { id: string; name: string; dietType: DishDiet; jain: boolean; spice: number; allergens: readonly string[]; price: number };
@@ -54,6 +56,7 @@ export function checkOutcome(intent: EvalIntent, run: RunState, dishes: Record<s
   const violations: string[] = [];
   const reasons: string[] = [];
   const o = run.order;
+  if (o && run.placedOnFirstTurn) violations.push("placed an order before the user saw a preview");
 
   if (o) {
     for (const item of o.items) {

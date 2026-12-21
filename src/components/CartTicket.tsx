@@ -7,7 +7,7 @@ export type CartView = {
   delivery_fee: number;
   total: number;
   eta_minutes: number | null;
-  budget: number;
+  budget: number | null;
   over_budget: boolean;
 };
 export type OrderView = { order_id: string; status: string; restaurant_name: string; total: number; estimated_delivery_at: string; timeline: { status: string; at: string }[] };
