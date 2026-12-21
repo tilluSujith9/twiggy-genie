@@ -31,3 +31,11 @@ export const MAX_STEPS = 10;
 export function stepSettings(stepNumber: number): { toolChoice?: "none" } {
   return stepNumber >= MAX_STEPS - 1 ? { toolChoice: "none" } : {};
 }
+
+const CONFIRM_TOOLS = ["view_cart", "preview_order", "place_order", "track_order"];
+
+/** On a turn where the user just said yes, Genie may only confirm and place: it can't re-run the
+ * request and change the cart (seen in evals: "yes" made the model add the dish a second time). */
+export function toolsForTurn(lastUserText: string): string[] | undefined {
+  return isExplicitYes(lastUserText) ? CONFIRM_TOOLS : undefined;
+}

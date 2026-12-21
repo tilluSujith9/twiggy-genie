@@ -58,3 +58,17 @@ describe("stepSettings", () => {
     expect(stepSettings(MAX_STEPS - 1)).toEqual({ toolChoice: "none" });
   });
 });
+
+describe("toolsForTurn", () => {
+  it("on an explicit yes, only allows confirming tools so the cart can't change", async () => {
+    const { toolsForTurn } = await import("@/agent/policy");
+    expect(toolsForTurn("yes")).toEqual(["view_cart", "preview_order", "place_order", "track_order"]);
+    expect(toolsForTurn("haan, place it")).toEqual(["view_cart", "preview_order", "place_order", "track_order"]);
+  });
+
+  it("allows every tool on any other message", async () => {
+    const { toolsForTurn } = await import("@/agent/policy");
+    expect(toolsForTurn("make it two")).toBeUndefined();
+    expect(toolsForTurn("pav bhaji please")).toBeUndefined();
+  });
+});
