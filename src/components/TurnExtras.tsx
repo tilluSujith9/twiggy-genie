@@ -3,7 +3,7 @@ import { artFor } from "./dishArt";
 import { cuisineOfDish } from "./FoodArt";
 import { DishArt } from "./GenieArt";
 import { photoFor, restaurantPhoto } from "./photos";
-import { cardState, type Block, type DishCard, type PlaceCard, type Preview } from "./turn";
+import { cardState, orderStage, STAGE_STEPS, type Block, type DishCard, type PlaceCard, type Preview } from "./turn";
 
 const MAX_PER_DISH = 20;
 type CartLines = { items: { dish_id: string; quantity: number }[] } | null;
@@ -121,6 +121,26 @@ export function PlaceCards({ places, onAdd, onQty, onMenu, active, cart = null }
         );
       })}
     </ul>
+  );
+}
+
+/** The placed order, in the chat: where it is, when it arrives, and a way to cancel while that's possible. */
+export function OrderCard({ order, onCancel }: { order: { order_id: string; status: string; restaurant_name: string; total: number; estimated_delivery_at: string; can_cancel?: boolean }; onCancel?: () => void }) {
+  const stage = orderStage(order.status);
+  const eta = new Date(order.estimated_delivery_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+  return (
+    <section className={`order-card ${stage.live ? "is-live" : ""}`} aria-label="Your order">
+      <p className="order-head"><strong>{stage.label}</strong><span>{order.restaurant_name} · ₹{order.total}</span></p>
+      {stage.step >= 0 && (
+        <ol className="order-steps">
+          {STAGE_STEPS.map((s, i) => (
+            <li key={s} className={i < stage.step ? "done" : i === stage.step ? "now" : ""} aria-current={i === stage.step ? "step" : undefined}>{s}</li>
+          ))}
+        </ol>
+      )}
+      {stage.live && <p className="order-eta">Arrives around <strong>{eta}</strong></p>}
+      {stage.live && order.can_cancel && onCancel && <button type="button" className="order-cancel" onClick={onCancel}>Cancel order</button>}
+    </section>
   );
 }
 

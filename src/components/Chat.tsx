@@ -13,8 +13,9 @@ import { LocationPicker } from "./LocationPicker";
 import { LangSwitch, MicButton, speak, type SpeechLang } from "./Voice";
 import { NearYou, type Place } from "./NearYou";
 import { Preferences, DIET_LABEL, type Prefs } from "./Preferences";
-import { billAction, cardsReady, ideasFor, lastDishTurn, quickReplies, readTurn, type DishCard, type Preview } from "./turn";
-import { Blocks, ConfirmCard, DishCards, PlaceCards } from "./TurnExtras";
+import { billAction, cardsReady, ideasFor, lastDishTurn, quickReplies, readTurn, type DishCard, type Preview, liveLabel, orderStage } from "./turn";
+import { Blocks, ConfirmCard, DishCards, OrderCard, PlaceCards } from "./TurnExtras";
+import { TopPicks } from "./TopPicks";
 
 type Profile = { name: string | null; address?: string | null; city: string; diet: string; allergens: string[]; budget: number | null };
 type Initial = { cart: BillCart; order: OrderView | null; group: HostGroup; places: Place[] };
@@ -70,6 +71,7 @@ export function Chat({ user, initial }: { user: Profile; initial: Initial }) {
     setNotes((n) => [...n, { id, at: messageCount.current, text, ...opts }]);
     return id;
   }, []);
+  const addedNote = useRef<number | null>(null);
   const dropNote = useCallback((id: number) => setNotes((n) => n.filter((x) => x.id !== id)), []);
 
   // ── The bill: taps show at once, the server catches up (see bill.ts) ──
@@ -198,6 +200,8 @@ export function Chat({ user, initial }: { user: Profile; initial: Initial }) {
   const cardsTurn = lastDishTurn(messages.map((m, i) => ({ role: m.role, dishCount: (turnsRead[i]?.dishes.length ?? 0) + (turnsRead[i]?.places.length ?? 0) })));
   const lastExtras = lastGenie ? turnsRead[messages.lastIndexOf(lastGenie)] : null;
   const placedNow = !!lastGenie?.parts.some((p) => isToolUIPart(p) && getToolOrDynamicToolName(p as never) === "place_order" && (p as { output?: { structuredContent?: { order_id?: string } } }).output?.structuredContent?.order_id);
+  // While Genie works, one line on what it's doing ("Looking for pav bhaji near you…").
+  const working = busy && messages[messages.length - 1]?.role === "assistant" ? liveLabel(messages[messages.length - 1].parts as never) : null;
   const genie = !busy && messages[messages.length - 1]?.role === "assistant" ? lastExtras?.preview ?? null : null;
   const firstShown = busy ? undefined : lastExtras?.dishes[0];
   useEffect(() => {
@@ -231,7 +235,8 @@ export function Chat({ user, initial }: { user: Profile; initial: Initial }) {
       setCheckout(null);
       sync.reset(emptyCart(profile.budget));
       flash("cheer");
-      addNote(`Order placed with ${placed.restaurant_name}: ₹${placed.total}. Follow it on your bill.`, { tone: "ok" });
+      if (addedNote.current !== null) (dropNote(addedNote.current), (addedNote.current = null));
+      addNote(`Order placed with ${placed.restaurant_name}: ₹${placed.total}.`, { tone: "ok" });
     } catch (e) {
       setCheckout(null);
       addNote(`${(e as Error).message} Review the bill and try again.`, { tone: "warn" });
@@ -271,6 +276,10 @@ export function Chat({ user, initial }: { user: Profile; initial: Initial }) {
     courier.send({ art, dishId: d.dish_id, from });
     const have = cart.items.find((i) => i.dish_id === d.dish_id)?.quantity ?? 0;
     sync.set(d.dish_id, have + 1);
+    // The next step sits right where they tapped: one note, replaced on each add.
+    if (addedNote.current !== null) dropNote(addedNote.current);
+    const id = addNote(`Added ${d.name} to your bill.`, { tone: "ok", actions: [{ label: "Review my order", run: () => { dropNote(id); addedNote.current = null; void review(); } }] });
+    addedNote.current = id;
   }
 
   // ── Preferences, edited from the top of the chat ──
@@ -361,6 +370,7 @@ export function Chat({ user, initial }: { user: Profile; initial: Initial }) {
         <section className="chatbox" aria-label="Chat with Genie">
           <div className="chat-scroll" aria-live="polite">
             <p className="say say-genie">Hi{first ? ` ${first}` : ""}, I&apos;m Genie. Tell me your mood, your budget or a dish, and I&apos;ll build the order with you. I already know your diet and allergies.</p>
+            {messages.length === 0 && <TopPicks cart={cart} onAdd={addDish} onQty={(d, q) => sync.set(d.dish_id, q)} />}
             {messages.length === 0 && <NearYou key={profile.city} onPick={send} initial={profile.city === user.city ? initial.places : undefined} />}
             {notesAt(0)}
             {messages.map((m, idx) => {
@@ -388,13 +398,15 @@ export function Chat({ user, initial }: { user: Profile; initial: Initial }) {
                 </Fragment>
               );
             })}
-            {status === "submitted" && (
-              <p className="say say-genie thinking" role="status" aria-label="Genie is cooking up a reply">
+            {(status === "submitted" || working) && (
+              <p className="say say-genie thinking" role="status" aria-label={working ?? "Genie is cooking up a reply"}>
                 <svg width="56" height="30" viewBox="0 0 56 30" fill="none" stroke="#1D5FA8" strokeWidth="5" strokeLinecap="round" aria-hidden="true">
                   <path className="a steam" d="M10 26q-7-6 0-12t0-10" /><path className="a steam s2" d="M28 26q-7-6 0-12t0-10" /><path className="a steam s3" d="M46 26q-7-6 0-12t0-10" />
                 </svg>
+                <span className="thinking-text">{working ?? "Thinking…"}</span>
               </p>
             )}
+            {order && (order.order_id !== initial.order?.order_id || orderStage(order.status).live) && <OrderCard order={order} />}
             {error && <p className="form-error" role="alert">Genie couldn&apos;t answer: {error.message.replace(/\.$/, "")}. Send your message again.</p>}
             <div ref={end} />
           </div>

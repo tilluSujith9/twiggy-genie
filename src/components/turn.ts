@@ -185,3 +185,42 @@ export function cardState(dishId: string, cart: { items: { dish_id: string; quan
 export function cardsReady({ isLast, busy }: { isLast: boolean; busy: boolean }): boolean {
   return !(isLast && busy);
 }
+
+/** One line on what Genie is doing while it works ("Looking for pav bhaji near you…"); null once it writes. */
+export function liveLabel(parts: Part[]): string | null {
+  if (parts.some((p) => p.type === "text" && p.text?.trim())) return null;
+  const open = [...parts].reverse().find((p) => (p.type === "dynamic-tool" || p.type.startsWith("tool-")) && p.state !== "output-available" && p.state !== "output-error");
+  if (!open) return null;
+  const name = open.toolName ?? open.type.replace(/^tool-/, "");
+  const query = (open as { input?: { query?: string } }).input?.query?.trim();
+  switch (name) {
+    case "search_restaurants": return query ? `Looking for ${query} near you…` : "Looking at what's open near you…";
+    case "get_menu": return "Reading the menu…";
+    case "add_to_cart": case "update_cart_item": return "Adding it to your bill…";
+    case "clear_cart": return "Clearing your bill…";
+    case "preview_order": return "Checking your total…";
+    case "place_order": return "Placing your order…";
+    case "track_order": return "Checking on your order…";
+    case "cancel_order": return "Cancelling your order…";
+    default: return "Working on it…";
+  }
+}
+
+/** What to show on the start screen at this hour (IST): a title and the search behind it. */
+export function mealtime(hour: number): { title: string; query: string } {
+  if (hour >= 6 && hour < 11) return { title: "Breakfast picks", query: "dosa" };
+  if (hour >= 11 && hour < 16) return { title: "Lunch picks", query: "thali" };
+  if (hour >= 16 && hour < 19) return { title: "Evening snacks", query: "chaat" };
+  if (hour >= 19 && hour < 23) return { title: "Dinner picks", query: "biryani" };
+  return { title: "Late-night picks", query: "noodles" };
+}
+
+const STAGES = ["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED"];
+const STAGE_LABEL: Record<string, string> = { PLACED: "Order placed", ACCEPTED: "Restaurant accepted", PREPARING: "Being cooked", OUT_FOR_DELIVERY: "On the way", DELIVERED: "Delivered", CANCELLED: "Cancelled" };
+export const STAGE_STEPS = ["Placed", "Accepted", "Cooking", "On the way", "Delivered"];
+
+/** Where an order is, for the tracking card: the step index (-1 when cancelled) and whether it's still moving. */
+export function orderStage(status: string): { step: number; label: string; live: boolean } {
+  const step = STAGES.indexOf(status);
+  return { step, label: STAGE_LABEL[status] ?? status, live: step >= 0 && step < 4 };
+}

@@ -950,3 +950,24 @@ button:active:not(:disabled) { transform: scale(0.95); }
 @media (prefers-reduced-motion: reduce) { .place { animation: none; } }
 /* The sunburst fills the whole screen even when a page is shorter than it (sign-in on phones) */
 body { min-height: 100vh; min-height: 100dvh; }
+/* Start screen: dishes for this time of day */
+.picks h2 { font-size: 1rem; font-weight: 600; color: var(--muted); margin: 1.6rem 0 0.7rem; }
+.picks .tiles { max-width: 44rem; }
+/* Genie's live status line */
+.thinking { display: flex; align-items: center; gap: 10px; }
+.thinking-text { font-size: 15px; color: var(--muted); animation: demo-in 0.25s ease-out both; }
+/* Order tracking card in the chat */
+.order-card { align-self: stretch; margin: 6px 0; padding: 14px 16px; border-radius: 22px; background: #fff; border: 2px solid #CFE3F6; display: grid; gap: 10px; animation: say 0.35s ease-out both; }
+.order-card.is-live { border-color: var(--blue); }
+.order-head { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.order-head strong { font-size: 18px; }
+.order-head span { color: var(--muted); font-size: 14px; }
+.order-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.order-steps li { position: relative; padding-top: 14px; font-size: 12px; line-height: 1.2; color: var(--muted); text-align: center; }
+.order-steps li::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 6px; border-radius: 3px; background: #DCEAF8; }
+.order-steps li.done::before { background: var(--blue); }
+.order-steps li.now { color: var(--ink); font-weight: 700; }
+.order-steps li.now::before { background: linear-gradient(90deg, var(--blue) 50%, #DCEAF8 50%); background-size: 200% 100%; animation: order-pulse 1.6s linear infinite; }
+@keyframes order-pulse { from { background-position: 100% 0; } to { background-position: 0 0; } }
+.order-eta { margin: 0; font-size: 15px; }
+@media (prefers-reduced-motion: reduce) { .order-steps li.now::before { animation: none; background: var(--blue); } .order-card, .thinking-text { animation: none; } }
