@@ -116,7 +116,6 @@ export default function LoginPage() {
     <main className="auth">
       <section className="auth-intro">
         <ArtDefs />
-        <div className="auth-genie"><GenieStage dish="pavbhaji" mood={null} pop={0} /></div>
         <div className="auth-copy">
           <h1 className="kinetic" aria-label="Twiggy Genie">
             {["Twiggy", "Genie"].map((word, w) => (
@@ -130,6 +129,7 @@ export default function LoginPage() {
         <DemoChat />
       </section>
       <form className="auth-form" onSubmit={submit}>
+        <div className="auth-genie"><GenieStage dish="pavbhaji" mood={null} pop={0} /></div>
         <button type="button" className="auth-guest" onClick={tryAsGuest} disabled={!!busy}>
           {busy === "guest" ? "Starting your table…" : "Try it now, no sign-up"}
           <span>As a guest: vegetarian, allergic to peanuts, in Bengaluru</span>

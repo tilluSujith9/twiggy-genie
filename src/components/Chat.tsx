@@ -373,7 +373,6 @@ export function Chat({ user, initial }: { user: Profile; initial: Initial }) {
         <section className="stage">
           <h1>What are you craving{first ? `, ${first}` : ""}?</h1>
           <Preferences prefs={{ diet: profile.diet, allergens: profile.allergens, budget: profile.budget }} onSave={savePrefs} />
-          <GenieStage dish={stage.dish} mood={mood} pop={stage.pop} />
         </section>
 
         <section className="chatbox" aria-label="Chat with Genie">
@@ -465,6 +464,8 @@ export function Chat({ user, initial }: { user: Profile; initial: Initial }) {
         </section>
 
         {billOpen && <div className="bill-scrim" onClick={() => setBillOpen(false)} aria-hidden="true" />}
+        <div className="bill-col">
+        <GenieStage dish={stage.dish} mood={mood} pop={stage.pop} />
         <CartTicket
           open={billOpen}
           onClose={() => setBillOpen(false)}
@@ -487,6 +488,7 @@ export function Chat({ user, initial }: { user: Profile; initial: Initial }) {
             else void clearBill();
           }}
         />
+        </div>
       </div>
       <CourierFlyer flyRef={courier.flyRef} carry={courier.carry} />
     </div>
