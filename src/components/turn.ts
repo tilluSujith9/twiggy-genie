@@ -224,3 +224,12 @@ export function orderStage(status: string): { step: number; label: string; live:
   const step = STAGES.indexOf(status);
   return { step, label: STAGE_LABEL[status] ?? status, live: step >= 0 && step < 4 };
 }
+
+/** One of each dish, whatever its size or variant: "Pav Bhaji (Large)" and "Pav Bhaji (Special)" are one dish. */
+export function distinctDishes<T extends { name: string }>(list: T[]): T[] {
+  const seen = new Set<string>();
+  return list.filter((d) => {
+    const base = d.name.replace(/\s*\(.*?\)\s*/g, " ").trim().toLowerCase();
+    return !seen.has(base) && !!seen.add(base);
+  });
+}

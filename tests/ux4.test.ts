@@ -39,3 +39,11 @@ describe("order tracking card", () => {
     expect(orderStage("CANCELLED")).toEqual({ step: -1, label: "Cancelled", live: false });
   });
 });
+
+describe("start-screen picks are different dishes", () => {
+  it("treats sizes of one dish as the same dish and keeps the first (best-rated)", async () => {
+    const { distinctDishes } = await import("@/components/turn");
+    const d = (dish_id: string, name: string) => ({ dish_id, name });
+    expect(distinctDishes([d("1", "Pav Bhaji (Large)"), d("2", "Pav Bhaji (Special)"), d("3", "Pani Puri"), d("4", "pav bhaji")]).map((x) => x.dish_id)).toEqual(["1", "3"]);
+  });
+});

@@ -85,16 +85,24 @@ export default function LoginPage() {
             },
           };
     const res = await fetch(`/api/auth/${mode}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-    if (res.ok) return router.push("/genie");
+    if (res.ok) return leaveFor("/genie");
     setBusy("");
     fail((await res.json().catch(() => null))?.error?.message);
+  }
+
+  // Signed in: the page lifts away while the chat loads, so the move feels like one motion.
+  function leaveFor(path: string) {
+    router.prefetch(path);
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.querySelector(".auth")?.classList.add("is-leaving");
+    setTimeout(() => router.push(path), reduce ? 0 : 320);
   }
 
   async function tryAsGuest() {
     setBusy("guest");
     setError("");
     const res = await fetch("/api/auth/guest", { method: "POST" });
-    if (res.ok) return router.push("/genie");
+    if (res.ok) return leaveFor("/genie");
     setBusy("");
     fail((await res.json().catch(() => null))?.error?.message);
   }

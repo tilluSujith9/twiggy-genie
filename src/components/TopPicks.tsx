@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { DishCards } from "./TurnExtras";
-import { mealtime, type DishCard } from "./turn";
+import { distinctDishes, mealtime, type DishCard } from "./turn";
 import { onePerName } from "@/domain/dedupe";
 
 type Hit = { name: string; is_open: boolean; matching_dishes: Omit<DishCard, "restaurant_name">[] & { rating?: number }[] };
@@ -19,7 +19,7 @@ export function TopPicks({ onAdd, onQty, cart }: { onAdd: (d: DishCard, from: El
         .then((j: { results: Hit[] }) => {
           const all = j.results.filter((r) => r.is_open).flatMap((r) => r.matching_dishes.map((d) => ({ ...d, restaurant_name: r.name }) as DishCard & { rating?: number }));
           all.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
-          return onePerName(all).slice(0, 4);
+          return distinctDishes(onePerName(all)).slice(0, 4);
         });
     // Nothing for this hour's dish (or it's all closed): the best-rated dishes open right now.
     load(query)
