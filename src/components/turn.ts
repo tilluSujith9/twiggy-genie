@@ -1,3 +1,4 @@
+import { onePerName } from "@/domain/dedupe";
 // Reads one Genie turn's tool calls into what the chat should show: dish cards, a confirm card,
 // and safety blocks. Pure, so it's tested without a browser.
 
@@ -48,6 +49,7 @@ export function readTurn(parts: Part[]): { dishes: DishCard[]; preview: Preview 
     if (name === "place_order" && data?.order_id) preview = null;
   }
   if (preview) dishes = [];
+  dishes = onePerName(dishes, (d) => d.restaurant_name);
   dishes = offered(dishes, said);
   return { dishes, preview, blocked };
 }
@@ -101,13 +103,19 @@ export function quickReplies(state: { dishes: DishCard[]; preview: Preview | nul
  * What the bill's button does. "place" only when Genie's latest preview is for exactly this bill
  * (same total, same dishes and quantities); pressing it sends the user's yes, which the server still checks.
  */
+export type BillAction = { kind: "place"; total: number; preview: Preview; confirmAmount: boolean } | { kind: "review" } | null;
+
 export function billAction(
   cart: { total: number; items: { name: string; quantity: number }[] },
-  preview: Preview | null,
-): { kind: "place"; total: number } | { kind: "review" } | null {
+  previews: Preview | null | (Preview | null)[],
+): BillAction {
   if (!cart.items.length) return null;
   const key = (items: { name: string; quantity: number }[]) => items.map((i) => `${i.name}×${i.quantity}`).sort().join("|");
-  if (preview && preview.cart.total === cart.total && key(preview.cart.items) === key(cart.items)) return { kind: "place", total: cart.total };
+  for (const p of Array.isArray(previews) ? previews : [previews]) {
+    if (p && p.cart.total === cart.total && key(p.cart.items) === key(cart.items)) {
+      return { kind: "place", total: cart.total, preview: p, confirmAmount: !!(p.high_value || p.over_budget) };
+    }
+  }
   return { kind: "review" };
 }
 
@@ -137,4 +145,9 @@ export function cardState(dishId: string, cart: { items: { dish_id: string; quan
   if (line && line.quantity > 0) return { kind: "qty", quantity: line.quantity };
   if (pending === dishId) return { kind: "adding" };
   return { kind: "add" };
+}
+
+/** Cards wait until Genie has finished writing: mid-reply they'd show search results, then swap to the dishes it names. */
+export function cardsReady({ isLast, busy }: { isLast: boolean; busy: boolean }): boolean {
+  return !(isLast && busy);
 }

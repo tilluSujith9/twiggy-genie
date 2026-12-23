@@ -8,6 +8,8 @@ import { checkDish, sanitiseUntrusted } from "./guardrails";
 import { restaurantOpen } from "./hours";
 import { fromHindi } from "./hindi";
 import { expandTerms } from "./synonyms";
+import { onePerName } from "./dedupe";
+export { onePerName };
 
 export const SearchInput = z.object({
   query: z.string().max(100).optional().describe("Free text matched against dish, cuisine and restaurant names"),
@@ -132,7 +134,7 @@ export async function searchRestaurants(db: Db, user: User, input: SearchInput, 
     if (!candidates.length) continue;
     candidates.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
     const minPrep = Math.min(...candidates.map((d) => d.prepMinutes));
-    hits.push({ ...restaurantView(r, user, minPrep, now), matching_dishes: candidates.slice(0, 5).map((d) => dishView(d, distance)) });
+    hits.push({ ...restaurantView(r, user, minPrep, now), matching_dishes: onePerName(candidates).slice(0, 5).map((d) => dishView(d, distance)) });
   }
   hits.sort((a, b) => Number(b.is_open) - Number(a.is_open) || b.rating - a.rating || a.eta_minutes - b.eta_minutes);
   return hits.slice(0, input.limit);
@@ -145,5 +147,5 @@ export async function getMenu(db: Db, user: User, restaurantId: string, now: Dat
   const safe = all.filter((d) => checkDish(user, d).ok);
   const distance = haversineKm(user, r);
   const minPrep = safe.length ? Math.min(...safe.map((d) => d.prepMinutes)) : 0;
-  return { restaurant: restaurantView(r, user, minPrep, now), dishes: safe.map((d) => dishView(d, distance)), hidden_count: all.length - safe.length };
+  return { restaurant: restaurantView(r, user, minPrep, now), dishes: onePerName(safe).map((d) => dishView(d, distance)), hidden_count: all.length - safe.length };
 }

@@ -47,7 +47,7 @@ export function DishCards({ dishes, onAdd, active, cart = null, pending = null, 
                   return (
                     <div className="tile-qty" role="group" aria-label={`${d.name} on your bill`}>
                       <button type="button" onClick={() => onQty!(d, state.quantity - 1)} aria-label={state.quantity > 1 ? `One less ${d.name}` : `Remove ${d.name}`}>−</button>
-                      <span aria-live="polite">{state.quantity}</span>
+                      <span aria-live="polite" key={state.quantity} className="bump">{state.quantity}</span>
                       <button type="button" onClick={() => onQty!(d, state.quantity + 1)} disabled={state.quantity >= MAX_PER_DISH} aria-label={`One more ${d.name}`} title={state.quantity >= MAX_PER_DISH ? `Up to ${MAX_PER_DISH} per dish` : undefined}>+</button>
                     </div>
                   );

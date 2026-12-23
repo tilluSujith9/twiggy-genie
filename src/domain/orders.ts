@@ -48,6 +48,21 @@ async function assertOrderable(db: Db, user: User, cart: CartView): Promise<void
   }
 }
 
+/** Dishes on the bill that the profile no longer allows (e.g. after adding an allergy). Checkout refuses them too. */
+export async function cartConflicts(db: Db, user: User, now: Date = new Date()): Promise<{ dish_id: string; name: string; code: string; message: string }[]> {
+  const cart = await viewCart(db, user, now);
+  if (!cart.items.length || !cart.restaurant_id) return [];
+  const rows = await db.select().from(dishes).where(eq(dishes.restaurantId, cart.restaurant_id));
+  const out: { dish_id: string; name: string; code: string; message: string }[] = [];
+  for (const item of cart.items) {
+    const dish = rows.find((d) => d.id === item.dish_id);
+    if (!dish) continue;
+    const check = checkDish(user, dish);
+    if (!check.ok) out.push({ dish_id: item.dish_id, name: item.name, code: check.code, message: check.message });
+  }
+  return out;
+}
+
 export async function previewOrder(db: Db, user: User, now: Date = new Date()): Promise<PreviewView> {
   const cart = await viewCart(db, user, now);
   await assertOrderable(db, user, cart);

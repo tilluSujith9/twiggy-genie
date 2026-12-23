@@ -2,7 +2,7 @@ import { Pool } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-serverless";
 import { migrate } from "drizzle-orm/neon-serverless/migrator";
 
-const url = process.env.DATABASE_URL;
+const url = (process.env.SG_DATABASE_URL || process.env.DATABASE_URL);
 if (!url?.startsWith("postgres")) {
   console.log("DATABASE_URL is not a postgres URL; PGlite migrates itself on first use.");
 } else {

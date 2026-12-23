@@ -4,6 +4,7 @@ import { DishArt } from "./GenieArt";
 import { ownPhoto } from "./photos";
 import { GroupInvite } from "./GroupInvite";
 import { GroupSplit, type Share } from "./GroupSplit";
+import type { BillAction } from "./turn";
 
 export type HostGroup = { code: string; lines: { dish_id: string; by: { name: string; quantity: number }[] }[]; people: Share[] } | null;
 
@@ -49,13 +50,12 @@ function Route({ status }: { status: string }) {
   );
 }
 
-export type BillAction =
-  | { kind: "place"; total: number } // Genie has shown the final total for exactly this cart: this sends the user's yes
-  | { kind: "review" } // items but no preview yet: asks Genie for the final total first
-  | null;
-
 /** The order as a paper bill, from the user's design. The live order replaces it once placed. */
-export function CartTicket({ cart, order, action, busy, onAct, onEdit, onGroupStart, group }: { group: HostGroup; cart: CartView | null; order: OrderView | null; action: BillAction; busy: boolean; onAct: () => void; onEdit: (dishId: string | null, quantity: number) => void; onGroupStart: () => void }) {
+/**
+ * "Review my order" asks the server for the final total (a preview with its confirmation id);
+ * "Place order" is the user's yes for exactly that total. Both are direct, so they take a moment, not a Genie turn.
+ */
+export function CartTicket({ cart, order, action, paying, onAct, onEdit, onGroupStart, group }: { group: HostGroup; cart: CartView | null; order: OrderView | null; action: BillAction; paying: "" | "review" | "place"; onAct: () => void; onEdit: (dishId: string | null, quantity: number) => void; onGroupStart: () => void }) {
   const items = cart?.items ?? [];
   const live = order && order.status !== "DELIVERED" && order.status !== "CANCELLED";
   return (
@@ -87,7 +87,7 @@ export function CartTicket({ cart, order, action, busy, onAct, onEdit, onGroupSt
                       <span>₹{i.price ?? Math.round(i.line_total / i.quantity)} each</span>
                       <span className="bill-qty">
                         <button type="button" onClick={() => onEdit(i.dish_id, i.quantity - 1)} aria-label={i.quantity > 1 ? `One less ${i.name}` : `Remove ${i.name}`}>−</button>
-                        <span>{i.quantity}</span>
+                        <span key={i.quantity} className="bump">{i.quantity}</span>
                         <button type="button" onClick={() => onEdit(i.dish_id, i.quantity + 1)} aria-label={`One more ${i.name}`} disabled={i.quantity >= MAX_PER_DISH} title={i.quantity >= MAX_PER_DISH ? `Up to ${MAX_PER_DISH} per dish` : undefined}>+</button>
                       </span>
                     </div>
@@ -100,15 +100,15 @@ export function CartTicket({ cart, order, action, busy, onAct, onEdit, onGroupSt
               <div><span>Food</span><span>₹{cart!.subtotal}</span></div>
               <div><span>Delivery</span><span>₹{cart!.delivery_fee}</span></div>
             </div>
-            <div className="bill-total"><span>To pay</span><strong>₹{cart!.total}</strong></div>
+            <div className="bill-total"><span>To pay</span><strong key={cart!.total} className="bump">₹{cart!.total}</strong></div>
             {group && <GroupSplit people={group.people} />}
             {cart!.over_budget && <p className="bill-warn">This is over your usual ₹{cart!.budget}.</p>}
             {action && (
-              <button type="button" className="bill-go" onClick={onAct} disabled={busy}>
-                {action.kind === "place" ? `Place order ₹${action.total}` : "Review my order"}
+              <button type="button" className={`bill-go ${action.kind === "place" ? "is-place" : ""} ${paying ? "is-busy" : ""}`} onClick={onAct} disabled={!!paying} aria-busy={!!paying}>
+                {paying === "review" ? "Checking your bill…" : paying === "place" ? "Placing your order…" : action.kind === "place" ? (action.confirmAmount ? `Confirm ₹${action.total} and place order` : `Place order ₹${action.total}`) : "Review my order"}
               </button>
             )}
-            <p className="bill-note">{action?.kind === "place" ? "Pay when it arrives" : `Arrives in about ${cart!.eta_minutes} min. Genie shows the final total before anything is ordered.`}</p>
+            <p className="bill-note">{action?.kind === "place" ? (action.preview.high_value ? `This is above ₹2,000, so please confirm the amount. Pay when it arrives.` : action.preview.over_budget ? `This is over your usual ₹${cart!.budget}. Pay when it arrives.` : "Pay when it arrives") : `Arrives in about ${cart!.eta_minutes} min. You'll see the final total before anything is ordered.`}</p>
             <GroupInvite onStart={onGroupStart} />
             <button type="button" className="bill-clear" onClick={() => onEdit(null, 0)}>Clear the bill</button>
           </>

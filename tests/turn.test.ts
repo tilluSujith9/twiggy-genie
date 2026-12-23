@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readTurn } from "@/components/turn";
+import { cardsReady, readTurn } from "@/components/turn";
 
 const tool = (name: string, output: unknown, state = "output-available") => ({ type: "dynamic-tool", toolName: name, toolCallId: name, state, input: {}, output });
 const ok = (data: unknown) => ({ structuredContent: data });
@@ -75,5 +75,15 @@ describe("which dish cards keep their Add buttons", () => {
     const msgs = [{ role: "user" }, { role: "assistant", dishes: 3 }, { role: "user" }, { role: "assistant", dishes: 0 }];
     expect(lastDishTurn(msgs.map((m) => ({ role: m.role, dishCount: m.dishes ?? 0 })))).toBe(1);
     expect(lastDishTurn([{ role: "user", dishCount: 0 }])).toBe(-1);
+  });
+});
+
+describe("dish cards wait for Genie's whole reply", () => {
+  it("hides the cards of the turn Genie is still writing", () => {
+    expect(cardsReady({ isLast: true, busy: true })).toBe(false);
+  });
+  it("shows them once the reply is done, and always for earlier turns", () => {
+    expect(cardsReady({ isLast: true, busy: false })).toBe(true);
+    expect(cardsReady({ isLast: false, busy: true })).toBe(true);
   });
 });

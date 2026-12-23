@@ -1,13 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useDismiss } from "./Preferences";
 
 const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"];
 const title = (c: string) => CITIES.find((x) => x.toLowerCase() === c.toLowerCase()) ?? c;
 
 /** "Delivering to …" in the header: change city and address without leaving the chat. */
-export function LocationPicker({ city, address, billFrom }: { city: string; address: string | null; billFrom: string | null }) {
+export function LocationPicker({ city, address, billFrom, onSaved }: { city: string; address: string | null; billFrom: string | null; onSaved?: (u: { city: string; address: string | null }) => void }) {
   const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useDismiss(box, open, () => setOpen(false));
   const [newCity, setNewCity] = useState(title(city));
   const [newAddress, setNewAddress] = useState(address ?? "");
   const [problem, setProblem] = useState<string | null>(null);
@@ -22,13 +25,18 @@ export function LocationPicker({ city, address, billFrom }: { city: string; addr
       setSaving(false);
       return setProblem((await res.json()).error?.message ?? "Couldn't change the location. Try again.");
     }
-    // Restaurants, the bill and Genie all depend on the city: start fresh from the server.
-    location.reload();
+    const { user } = (await res.json()) as { user: { city: string; address: string | null } };
+    setSaving(false);
+    setProblem(null);
+    setOpen(false);
+    // The page refreshes the bill and the restaurants for the new place, without a reload.
+    if (onSaved) onSaved(user);
+    else location.reload();
   }
 
   return (
-    <div className="loc">
-      <button type="button" className="loc-btn" aria-expanded={open} onClick={() => setOpen(!open)}>
+    <div className="loc" ref={box}>
+      <button type="button" className="loc-btn" aria-expanded={open} onClick={() => { setNewCity(title(city)); setNewAddress(address ?? ""); setOpen(!open); }}>
         <span className="loc-label">Delivering to </span><strong>{address || title(city)}</strong>
         <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="2" /></svg>
       </button>

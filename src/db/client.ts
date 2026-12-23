@@ -5,8 +5,9 @@ export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
 
 let instance: Promise<Db> | null = null;
 
+/** Production uses the Singapore database (SG_DATABASE_URL, close to users in India) when it is set. */
 async function connect(): Promise<Db> {
-  const url = process.env.DATABASE_URL ?? "";
+  const url = (process.env.SG_DATABASE_URL || process.env.DATABASE_URL) ?? "";
   if (url.startsWith("postgres")) {
     // neon-serverless (WebSocket pool) supports transactions, which place_order needs.
     const { Pool } = await import("@neondatabase/serverless");
