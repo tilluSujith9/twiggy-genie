@@ -12,6 +12,7 @@ import { GroupSplit, type Share } from "@/components/GroupSplit";
 type View = {
   host: string;
   expires_at: string;
+  open: boolean;
   restaurant: { restaurant_id: string; name: string } | null;
   menu: Omit<DishCard, "restaurant_name">[];
   cart: { items: { dish_id: string; name: string; quantity: number; line_total: number }[]; total: number };
@@ -75,7 +76,8 @@ export default function GroupPage({ params }: { params: Promise<{ code: string }
     );
   if (!view) return <main className="gapp group" aria-busy="true" />;
 
-  const expired = new Date(view.expires_at) <= new Date();
+  // The server decides (its clock is the one that counts), not this device.
+  const expired = !view.open;
   if (view.order) {
     const o = view.order;
     const at = STEPS.indexOf(o.status);

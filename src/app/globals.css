@@ -1061,3 +1061,188 @@ body { min-height: 100vh; min-height: 100dvh; }
   .tile.is-tilted { transform: none; }
   .confetti { display: none; }
 }
+
+/* ════════════════════════════════════════════════════════════════════════════
+   NIGHT BAZAAR — the genie's lamp-lit night: deep indigo sky with a faint jali
+   lattice, marigold lamp glow for every action, rani pink for warmth, and the
+   bill as a cream paper chit. Yatra One (shop-sign lettering) for display.
+   ════════════════════════════════════════════════════════════════════════════ */
+:root {
+  --night: #1E1850; --night-2: #261F63; --panel: #2C2470; --panel-2: #372D85; --rim: #4C41A3;
+  --marigold: #FFB627; --marigold-deep: #F29E0C; --rani: #E8457F; --cream: #FFF1D6; --haze: #C3BBEF;
+  --on-gold: #2A1A00;
+  --sky: var(--night); --sky-2: var(--night-2);
+  --ink: var(--cream); --muted: var(--haze);
+  --blue: var(--marigold); --blue-mid: var(--marigold-deep);
+  --bubble: var(--panel-2); --card: var(--panel); --line: var(--rim); --chip-line: #6C60C8;
+  --sun: var(--marigold); --red: #FF7A66;
+  --display: var(--font-night), var(--font-display), Georgia, serif;
+  --jali: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23FFF1D6' stroke-opacity='.06' stroke-width='1.5'%3E%3Cpath d='M32 4 60 32 32 60 4 32Z'/%3E%3Ccircle cx='32' cy='32' r='10'/%3E%3Cpath d='M32 22v-6M32 42v6M22 32h-6M42 32h6'/%3E%3C/g%3E%3C/svg%3E");
+  color-scheme: dark;
+}
+/* Paper islands keep warm paper colours: the bill and the pop-ups */
+.bill, .prefs-pop, .loc-pop {
+  --ink: #2A1F12; --muted: #6B5A45; --blue: #B4481B; --blue-mid: #C85A28; --bubble: #F6E7C9; --card: #FBEFD6;
+  --line: #E3CFA8; --chip-line: #D9BE8C; --red: #C23B22; color: var(--ink); color-scheme: light;
+}
+html { background: var(--night); }
+body {
+  color: var(--ink);
+  background:
+    radial-gradient(55rem 38rem at 12% 92%, rgba(255, 182, 39, 0.16), transparent 62%),
+    radial-gradient(46rem 30rem at 92% 4%, rgba(232, 69, 127, 0.14), transparent 60%),
+    var(--jali),
+    linear-gradient(180deg, #1A1446 0%, #231B5B 100%);
+  background-attachment: fixed;
+}
+::selection { background: var(--marigold); color: var(--on-gold); }
+:focus-visible { outline: 3px solid var(--marigold); outline-offset: 2px; }
+h1, .gapp-brand { font-family: var(--display); font-weight: 400; letter-spacing: 0.01em; }
+
+/* Gold actions carry dark text */
+.primary, .tile-body button, .confirm-go, .ask-go, .pick-add, .note-actions button:first-child, .say-me, .profile .profile-diet, .pref-diet, .bill-bar, .demo .demo-user { color: var(--on-gold) !important; }
+.tile-body button:hover, .pick-add:hover { background: #FFC85A; }
+.ask-go:disabled { background: #6C5A2E; color: #C9B48A !important; }
+
+/* Header */
+.gapp-head { padding-bottom: 14px; border-bottom: 1px solid rgba(255, 241, 214, 0.1); }
+.gapp-brand { color: var(--marigold); text-shadow: 0 0 24px rgba(255, 182, 39, 0.35); }
+.gapp-links a { color: var(--cream); }
+.gapp-links a:hover { color: var(--marigold); }
+.loc-btn { background: var(--panel); border-color: var(--rim); color: var(--cream); }
+.read-icon { color: var(--marigold); }
+
+/* Heading and preference tags */
+.stage h1 { color: var(--cream); }
+.pref, .profile li { background: var(--panel); border-color: var(--chip-line); color: var(--cream); }
+.pref-diet, .profile .profile-diet { background: var(--marigold); border-color: var(--marigold); }
+.pref-no, .profile .profile-no { border-color: rgba(255, 122, 102, 0.6); color: var(--red); }
+.pref-edit { color: var(--marigold); border-color: var(--marigold); background: transparent; }
+
+/* The chat: a lamp-lit panel */
+.chatbox {
+  background: linear-gradient(180deg, rgba(55, 45, 133, 0.92), rgba(35, 27, 91, 0.94));
+  border: 1px solid var(--rim);
+  box-shadow: 0 30px 80px rgba(8, 4, 40, 0.55), inset 0 1px 0 rgba(255, 241, 214, 0.08);
+  backdrop-filter: blur(8px);
+}
+.chat-scroll { scrollbar-color: var(--rim) transparent; }
+.say-genie { background: var(--panel); border: 1px solid var(--rim); color: var(--cream); }
+.say-me { background: linear-gradient(135deg, #FFC24A, var(--marigold-deep)); box-shadow: 0 6px 18px rgba(255, 182, 39, 0.25); }
+.thinking svg { stroke: var(--marigold); }
+.status-note { background: rgba(255, 182, 39, 0.1); border-color: rgba(255, 182, 39, 0.55); color: var(--cream); }
+.note-actions button { background: transparent; color: var(--marigold); border-color: var(--marigold); }
+.note-actions button:first-child { background: var(--marigold); }
+.steps summary, .steps ol { background: transparent; color: var(--haze); }
+.picks h2, .near h2 { color: var(--marigold); font-family: var(--display); font-weight: 400; font-size: 1.35rem; letter-spacing: 0.01em; }
+
+/* Dish, restaurant and order cards */
+.tile, .place, .near button { background: var(--panel); border: 1px solid var(--rim); color: var(--cream); }
+.tile:hover, .near button:hover { border-color: var(--marigold); }
+.tile-facts, .tile-from, .place-facts, .near-facts { color: var(--haze); }
+.tile-qty, .pick-qty button { background: var(--night-2); border-color: var(--marigold); color: var(--marigold); }
+.tile-qty button:hover { background: var(--panel-2); }
+.place-picks li { background: var(--night-2); }
+.place-good { color: var(--marigold); }
+.place-menu { color: var(--marigold); border-color: var(--marigold); }
+.place-menu:hover { background: var(--marigold); color: var(--on-gold); }
+.place-pic { background: var(--panel-2); }
+.order-card { background: var(--panel); border-color: var(--rim); color: var(--cream); }
+.order-card.is-live { border-color: var(--marigold); box-shadow: 0 0 0 4px rgba(255, 182, 39, 0.12); }
+.order-steps li::before { background: var(--rim); }
+.order-steps li.now::before { background: linear-gradient(90deg, var(--marigold) 50%, var(--rim) 50%); background-size: 200% 100%; }
+.order-steps li.done::before { background: var(--marigold); }
+.confirm { background: var(--panel); border-color: var(--marigold); color: var(--cream); }
+.confirm-change { background: transparent; color: var(--marigold); border-color: var(--marigold); }
+.block-info { background: var(--panel-2); color: var(--cream); }
+.picks-loading .tile-pic, .picks-loading .tile-body p { background: linear-gradient(90deg, var(--panel) 25%, var(--panel-2) 50%, var(--panel) 75%); background-size: 200% 100%; }
+
+/* Composer */
+.prompts button { background: transparent; border-color: var(--chip-line); color: var(--cream); }
+.prompts button:hover { background: var(--panel-2); border-color: var(--marigold); }
+.ask { background: rgba(26, 20, 70, 0.7); border: 1px solid var(--rim); }
+.ask input { color: var(--cream); background: transparent; }
+.ask input::placeholder { color: var(--haze); opacity: 0.8; }
+.ask .mic, .lang { background: var(--panel-2); color: var(--cream); border-color: var(--rim); }
+.ask-go { background: var(--marigold); }
+
+/* The bill: a cream paper chit under a marigold clip */
+.bill-paper { background: #FFF8EA; }
+.bill-edge { background: conic-gradient(from -45deg at bottom, #FFF8EA 90deg, transparent 0) 50% / 22px 100%; }
+.bill-top { background: linear-gradient(90deg, var(--marigold), #FFC85A); box-shadow: 0 4px 14px rgba(255, 182, 39, 0.35); }
+.bill { filter: drop-shadow(0 24px 40px rgba(8, 4, 40, 0.5)); }
+.bill-invite { background: transparent; }
+.bill-invite:hover { background: #FBEFD6; }
+.bill-bar { background: var(--marigold); }
+.bill-bar-go { background: rgba(42, 26, 0, 0.12); }
+
+/* Pop-ups (paper islands) */
+.prefs-pop, .loc-pop { background: #FFF8EA; border-color: #E3CFA8; }
+
+/* Sign-in */
+.auth-intro h1, .kinetic { color: var(--marigold); text-shadow: 0 0 40px rgba(255, 182, 39, 0.35); }
+.auth-copy p, .auth-intro p { color: var(--haze); }
+.auth-form {
+  background: linear-gradient(180deg, rgba(55, 45, 133, 0.9), rgba(38, 31, 99, 0.92));
+  border: 1px solid var(--rim); box-shadow: 0 30px 80px rgba(8, 4, 40, 0.55); backdrop-filter: blur(10px); color: var(--cream);
+}
+.auth-form label { color: var(--haze); }
+.auth-form input:not([type="radio"]):not([type="checkbox"]), .auth-form select { background: var(--night-2); border-color: var(--rim); color: var(--cream); }
+.auth-form input:focus { border-color: var(--marigold); }
+.auth-guest { background: linear-gradient(135deg, #FFC85A, var(--marigold-deep)); color: var(--on-gold); box-shadow: 0 10px 30px rgba(255, 182, 39, 0.3); }
+.auth-guest:hover { filter: brightness(1.05); }
+.auth-tabs { background: var(--night-2); }
+.auth-tab-pill { background: var(--marigold); }
+.auth-tabs.slide button { color: var(--haze); }
+.auth-tabs.slide button[aria-selected="true"] { color: var(--on-gold); }
+.pw-toggle { background: var(--panel-2); color: var(--marigold); }
+.auth-or { color: var(--haze); }
+.auth-form .primary { background: var(--marigold); }
+.demo .demo-user { background: var(--marigold); }
+.demo .demo-genie, .demo .demo-typing { background: var(--panel); color: var(--cream); border: 1px solid var(--rim); }
+.parade-dish { background: var(--panel); border: 1px solid var(--rim); box-shadow: 0 14px 30px rgba(8, 4, 40, 0.45); }
+.parade-dish span { color: var(--cream); }
+
+/* ── New layout on wide screens: the chat leads, the genie stands over the bill ── */
+@media (min-width: 1100px) {
+  .gapp-main {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+    grid-template-areas: "title genie" "prefs genie" "chat bill";
+    grid-template-rows: auto auto 1fr; column-gap: 36px; row-gap: 10px; align-items: start; max-width: 1360px; margin: 0 auto;
+  }
+  .stage { display: contents; }
+  .stage h1 { grid-area: title; align-self: end; font-size: clamp(44px, 3.8vw, 58px); }
+  .stage > .prefs { grid-area: prefs; }
+  .stage-art { grid-area: genie; width: 230px; height: 190px; max-height: 190px; justify-self: center; align-self: end; margin: 0 0 -28px; position: relative; z-index: 2; filter: drop-shadow(0 0 30px rgba(255, 182, 39, 0.3)); }
+  .chatbox { grid-area: chat; height: clamp(560px, calc(100vh - 220px), 820px); }
+  .bill { grid-area: bill; max-width: none; }
+  .gapp-head { max-width: 1360px; margin-left: auto; margin-right: auto; }
+}
+/* The − 1 + controls stay gold on dark (the gold-button rule above must not reach them) */
+.tile-body .tile-qty button, .pick-qty button { color: var(--marigold) !important; background: transparent; }
+.tile-body .tile-qty button:hover { background: var(--panel-2); }
+@media (min-width: 1100px) { .chatbox { height: clamp(520px, calc(100vh - 290px), 820px); } }
+/* Pop-ups float above the chat panel (its animation makes it its own layer) */
+.gapp-head { position: relative; z-index: 40; }
+.stage > .prefs, .prefs { position: relative; z-index: 35; }
+/* App notes in the night palette */
+.status-note.note-ok { background: rgba(95, 211, 162, 0.12); border-color: rgba(95, 211, 162, 0.6); color: var(--cream); }
+.status-note.note-warn { background: rgba(255, 122, 102, 0.12); border-color: rgba(255, 122, 102, 0.6); color: #FFD9D2; }
+/* Account page chips and pop-up chips */
+.auth-form .chip, .chip { background: var(--panel-2); border-color: var(--chip-line); color: var(--cream); }
+.auth-form .chip:has(input[type="radio"]:checked), .chip:has(input[type="radio"]:checked) { background: var(--marigold); border-color: var(--marigold); color: var(--on-gold); }
+.auth-form .chip:has(input[type="checkbox"]:checked), .chip:has(input[type="checkbox"]:checked) { background: var(--red); border-color: var(--red); color: #2A0A04; }
+.prefs-pop .prefs-chip { background: #FFF8EA; }
+.prefs-pop .prefs-chip[aria-pressed="true"] { background: var(--blue); color: #fff; }
+.prefs-pop .prefs-allergy[aria-pressed="true"] { background: var(--red); color: #fff; }
+.prefs-actions button, .loc-actions button { background: #FFF8EA; color: var(--ink); }
+.prefs-actions .prefs-save, .loc-actions .loc-save { background: var(--blue); color: #fff; }
+.prefs-pop input, .prefs-pop select, .loc-pop input, .loc-pop select { background: #fff; color: var(--ink); }
+/* Group order page */
+.group-menu { background: linear-gradient(180deg, rgba(55, 45, 133, 0.92), rgba(35, 27, 91, 0.94)); border: 1px solid var(--rim); color: var(--cream); }
+.group-name { color: var(--cream); }
+.group-name input { background: var(--night-2); border-color: var(--rim); color: var(--cream); }
+.group-name input::placeholder { color: var(--haze); }
+.group-note { background: rgba(255, 182, 39, 0.1); border: 1px solid rgba(255, 182, 39, 0.5); color: var(--cream); }
+.group-peek { color: var(--on-gold); }
+.group-head p { color: var(--haze); }

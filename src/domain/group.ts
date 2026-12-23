@@ -16,7 +16,7 @@ export type Share = { name: string; food: number; delivery: number; total: numbe
 
 export type GroupView = {
   host: string;
-  expires_at: string;
+  expires_at: string; open: boolean;
   restaurant: { restaurant_id: string; name: string } | null;
   menu: Awaited<ReturnType<typeof getMenu>>["dishes"];
   cart: CartView;
@@ -97,13 +97,13 @@ export async function groupView(db: Db, code: string, now: Date = new Date()): P
   const cart = await viewCart(db, host, now);
   if (link.placedOrderId) {
     const order = await trackOrder(db, host, link.placedOrderId, now);
-    return { host: hostName, expires_at: link.expiresAt.toISOString(), restaurant: { restaurant_id: order.restaurant_id, name: order.restaurant_name }, menu: [], cart, added, people: shares(order.items, adds, hostName).people, order };
+    return { host: hostName, expires_at: link.expiresAt.toISOString(), open: !link.placedOrderId && link.expiresAt > now, restaurant: { restaurant_id: order.restaurant_id, name: order.restaurant_name }, menu: [], cart, added, people: shares(order.items, adds, hostName).people, order };
   }
   const restaurantId = cart.items.length ? cart.restaurant_id : null;
   const menu = restaurantId ? await getMenu(db, host, restaurantId, now) : null;
   return {
     host: hostName,
-    expires_at: link.expiresAt.toISOString(),
+    expires_at: link.expiresAt.toISOString(), open: !link.placedOrderId && link.expiresAt > now,
     restaurant: menu ? { restaurant_id: menu.restaurant.restaurant_id, name: menu.restaurant.name } : null,
     menu: menu?.dishes ?? [],
     cart,

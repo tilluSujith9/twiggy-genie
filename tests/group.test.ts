@@ -126,3 +126,15 @@ describe("group shares and the split", () => {
     expect((await startGroup(db, host, noon)).code).not.toBe(code);
   });
 });
+
+describe("the server decides whether a group link is still open", () => {
+  it("says open until the link expires, whatever the visitor's clock says", async () => {
+    const { seededDb, makeUser, ist } = await import("./helpers/fixtures");
+    const db = await seededDb();
+    const host = await makeUser(db);
+    const start = ist("12:00");
+    const { code } = await startGroup(db, host, start);
+    expect((await groupView(db, code, start)).open).toBe(true);
+    expect((await groupView(db, code, new Date(start.getTime() + 4 * 3600_000))).open).toBe(false);
+  });
+});
