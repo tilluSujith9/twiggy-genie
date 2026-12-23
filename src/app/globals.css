@@ -971,3 +971,35 @@ body { min-height: 100vh; min-height: 100dvh; }
 @keyframes order-pulse { from { background-position: 100% 0; } to { background-position: 0 0; } }
 .order-eta { margin: 0; font-size: 15px; }
 @media (prefers-reduced-motion: reduce) { .order-steps li.now::before { animation: none; background: var(--blue); } .order-card, .thinking-text { animation: none; } }
+
+/* ══ First look: an opening sequence and a parade of real dishes on the sign-in page ══ */
+.auth { row-gap: 2rem; }
+.auth-intro h1 { animation: open-rise 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.auth-copy { animation: open-rise 0.8s 0.15s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.auth-genie { animation: open-float-in 1s 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.auth-form { animation: open-slide 0.8s 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes open-rise { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
+@keyframes open-float-in { from { opacity: 0; transform: translateY(-40px) scale(0.92); } to { opacity: 1; transform: none; } }
+@keyframes open-slide { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
+
+.parade { grid-column: 1 / -1; overflow: hidden; margin: 0 -1.5rem; padding: 18px 0 26px; transform: rotate(-2deg); animation: open-rise 0.9s 0.7s ease-out both;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+.parade-belt { list-style: none; margin: 0; padding: 0; display: flex; gap: 18px; width: max-content; animation: parade 70s linear infinite; }
+.parade:hover .parade-belt { animation-play-state: paused; }
+.parade-dish { flex: none; width: 150px; padding: 8px 8px 10px; background: #fff; border-radius: 18px; box-shadow: 0 10px 24px rgba(27, 59, 107, 0.16); transform: rotate(var(--r)); transition: transform 0.35s cubic-bezier(0.3, 0.7, 0.2, 1); }
+.parade-dish:hover { transform: rotate(0deg) translateY(-8px) scale(1.06); }
+.parade-dish img { display: block; width: 100%; height: 104px; object-fit: cover; border-radius: 12px; }
+.parade-dish span { display: block; margin-top: 7px; font-size: 13px; font-weight: 700; line-height: 1.2; text-align: center; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@keyframes parade { to { transform: translateX(calc(-50% - 9px)); } }
+@media (max-width: 760px) { .parade-dish { width: 118px; } .parade-dish img { height: 82px; } .parade-belt { animation-duration: 55s; } }
+
+/* Start screen: a shimmer while the picks load */
+.picks-loading .tile-pic, .picks-loading .tile-body p { background: linear-gradient(90deg, #E3EEF9 25%, #F3F8FD 50%, #E3EEF9 75%); background-size: 200% 100%; animation: shimmer 1.2s linear infinite; border-radius: 10px; color: transparent; }
+.picks-loading .tile-body p { height: 14px; }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-intro h1, .auth-copy, .auth-genie, .auth-form, .parade { animation: none; }
+  .parade-belt { animation: none; overflow-x: auto; }
+  .picks-loading .tile-pic, .picks-loading .tile-body p { animation: none; }
+}

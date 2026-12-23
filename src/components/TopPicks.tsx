@@ -27,7 +27,15 @@ export function TopPicks({ onAdd, onQty, cart }: { onAdd: (d: DishCard, from: El
       .then(setDishes)
       .catch(() => setDishes([]));
   }, [query, title]);
-  if (!dishes?.length) return null;
+  if (dishes === null) {
+    return (
+      <section className="picks picks-loading" aria-label="Loading dishes" aria-busy="true">
+        <h2>{heading}</h2>
+        <ul className="tiles">{[0, 1, 2, 3].map((i) => <li key={i} className="tile"><div className="tile-pic" /><div className="tile-body"><p /><p /></div></li>)}</ul>
+      </section>
+    );
+  }
+  if (!dishes.length) return null;
   return (
     <section className="picks" aria-label={heading}>
       <h2>{heading}</h2>

@@ -1,5 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
+import { FoodParade } from "@/components/FoodParade";
 import { useEffect, useState } from "react";
 import { ArtDefs, GenieStage } from "@/components/GenieArt";
 
@@ -165,6 +166,7 @@ export default function LoginPage() {
         {error && <p key={errorKey} className="form-error auth-error" role="alert">{error}</p>}
         <button className="primary" disabled={!!busy}>{busy === "form" ? (mode === "login" ? "Logging in…" : "Creating your account…") : mode === "login" ? "Log in" : "Create account"}</button>
       </form>
+      <FoodParade />
     </main>
   );
 }
