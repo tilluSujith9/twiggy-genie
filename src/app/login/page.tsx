@@ -1,6 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArtDefs, GenieStage } from "@/components/GenieArt";
 
 const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"];
@@ -12,15 +12,52 @@ const DIETS = [
   ["nonveg", "Non-veg"],
 ] as const;
 
+/** The example conversation plays out: the ask, Genie typing, its answer, the button, then a pause. */
+function DemoChat() {
+  const [step, setStep] = useState(4);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // Steps 1-4 (ask, typing, answer, button); the last one holds, then the ask starts again.
+    const waits: Record<number, number> = { 1: 1200, 2: 1100, 3: 1200, 4: 4500 };
+    let at = 1;
+    let timer = 0;
+    const next = () => {
+      setStep(at);
+      timer = window.setTimeout(() => { at = at === 4 ? 1 : at + 1; next(); }, waits[at]);
+    };
+    next();
+    return () => window.clearTimeout(timer);
+  }, []);
+  return (
+    <div className="demo" aria-label="Example conversation">
+      {step >= 1 && <p className="demo-user">Something spicy under ₹300, no peanuts</p>}
+      {step === 2 && <p className="demo-typing" aria-hidden="true"><i /><i /><i /></p>}
+      {step >= 3 && <p className="demo-genie">Pav Bhaji (Combo) from Urban Co 37: hot, veg, peanut-free, ₹170 + ₹30 delivery. Shall I place it?</p>}
+      {step >= 4 && <p className="demo-confirm"><span>Place order ₹200</span></p>}
+    </div>
+  );
+}
+
+/** Sign-up's extra fields fold open and shut; while shut they're disabled, so they're neither sent nor tabbable. */
+function Fold({ open, children }: { open: boolean; children: React.ReactNode }) {
+  return (
+    <div className="fold" data-open={open}>
+      <fieldset className="fold-inner" disabled={!open} aria-hidden={!open}>{children}</fieldset>
+    </div>
+  );
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"" | "form" | "guest">("");
+  const [showPw, setShowPw] = useState(false);
+  const [errorKey, setErrorKey] = useState(0); // replays the shake on each new error
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setBusy(true);
+    setBusy("form");
     setError("");
     const f = new FormData(e.currentTarget);
     const body =
@@ -39,18 +76,23 @@ export default function LoginPage() {
             },
           };
     const res = await fetch(`/api/auth/${mode}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-    setBusy(false);
     if (res.ok) return router.push("/genie");
-    setError((await res.json()).error?.message ?? "Something went wrong. Try again.");
+    setBusy("");
+    fail((await res.json().catch(() => null))?.error?.message);
   }
 
   async function tryAsGuest() {
-    setBusy(true);
+    setBusy("guest");
     setError("");
     const res = await fetch("/api/auth/guest", { method: "POST" });
-    setBusy(false);
     if (res.ok) return router.push("/genie");
-    setError((await res.json()).error?.message ?? "Something went wrong. Try again.");
+    setBusy("");
+    fail((await res.json().catch(() => null))?.error?.message);
+  }
+
+  function fail(message?: string) {
+    setError(message ?? "Something went wrong. Try again.");
+    setErrorKey((k) => k + 1);
   }
 
   return (
@@ -62,29 +104,30 @@ export default function LoginPage() {
           <h1>Twiggy Genie</h1>
           <p>Tell Genie what you feel like eating. It knows your diet and allergies, and it never orders without your yes.</p>
         </div>
-        <div className="demo" aria-label="Example conversation">
-          <p className="demo-user">Something spicy under ₹300, no peanuts</p>
-          <p className="demo-genie">Pav Bhaji (Combo) from Urban Co 37: hot, veg, peanut-free, ₹170 + ₹30 delivery. Shall I place it?</p>
-          <p className="demo-confirm"><span>Place order ₹200</span></p>
-        </div>
+        <DemoChat />
       </section>
       <form className="auth-form" onSubmit={submit}>
-        <button type="button" className="auth-guest" onClick={tryAsGuest} disabled={busy}>
-          Try it now, no sign-up
+        <button type="button" className="auth-guest" onClick={tryAsGuest} disabled={!!busy}>
+          {busy === "guest" ? "Starting your table…" : "Try it now, no sign-up"}
           <span>As a guest: vegetarian, allergic to peanuts, in Bengaluru</span>
         </button>
         <p className="auth-or"><span>or use your account</span></p>
-        <div className="auth-tabs" role="tablist">
-          <button type="button" role="tab" aria-selected={mode === "login"} onClick={() => setMode("login")}>Log in</button>
-          <button type="button" role="tab" aria-selected={mode === "signup"} onClick={() => setMode("signup")}>Create account</button>
+        <div className="auth-tabs slide" role="tablist" data-mode={mode}>
+          <span className="auth-tab-pill" aria-hidden="true" />
+          <button type="button" role="tab" aria-selected={mode === "login"} onClick={() => { setMode("login"); setError(""); }}>Log in</button>
+          <button type="button" role="tab" aria-selected={mode === "signup"} onClick={() => { setMode("signup"); setError(""); }}>Create account</button>
         </div>
-        {mode === "signup" && (
+        <Fold open={mode === "signup"}>
           <label>Name<input name="name" autoComplete="name" /></label>
-        )}
+        </Fold>
         <label>Email<input name="email" type="email" required autoComplete="email" /></label>
-        <label>Password<input name="password" type="password" required minLength={mode === "signup" ? 8 : 1} autoComplete={mode === "login" ? "current-password" : "new-password"} /></label>
-        {mode === "signup" && (
-          <>
+        <label>Password
+          <span className="pw">
+            <input name="password" type={showPw ? "text" : "password"} required minLength={mode === "signup" ? 8 : 1} autoComplete={mode === "login" ? "current-password" : "new-password"} placeholder={mode === "signup" ? "At least 8 characters" : undefined} />
+            <button type="button" className="pw-toggle" onClick={() => setShowPw(!showPw)} aria-pressed={showPw} aria-label={showPw ? "Hide password" : "Show password"}>{showPw ? "Hide" : "Show"}</button>
+          </span>
+        </label>
+        <Fold open={mode === "signup"}>
             <label>Delivery address<input name="address" placeholder="Flat, street, area" /></label>
             <div className="auth-row">
               <label>City
@@ -104,10 +147,9 @@ export default function LoginPage() {
                 <label key={a} className="chip"><input type="checkbox" name="allergens" value={a} />{a === "tree nut" ? "tree nuts" : a}</label>
               ))}
             </fieldset>
-          </>
-        )}
-        {error && <p className="form-error" role="alert">{error}</p>}
-        <button className="primary" disabled={busy}>{busy ? "One moment…" : mode === "login" ? "Log in" : "Create account"}</button>
+        </Fold>
+        {error && <p key={errorKey} className="form-error auth-error" role="alert">{error}</p>}
+        <button className="primary" disabled={!!busy}>{busy === "form" ? (mode === "login" ? "Logging in…" : "Creating your account…") : mode === "login" ? "Log in" : "Create account"}</button>
       </form>
     </main>
   );

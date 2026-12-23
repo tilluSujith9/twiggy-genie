@@ -128,3 +128,13 @@ export function lastDishTurn(turns: { role: string; dishCount: number }[]): numb
   for (let i = turns.length - 1; i >= 0; i--) if (turns[i].role === "assistant" && turns[i].dishCount > 0) return i;
   return -1;
 }
+
+export type CardState = { kind: "add" } | { kind: "adding" } | { kind: "qty"; quantity: number };
+
+/** A dish card's button: its quantity once it's on the bill, "Adding" while Genie adds it, else Add. */
+export function cardState(dishId: string, cart: { items: { dish_id: string; quantity: number }[] } | null, pending: string | null): CardState {
+  const line = cart?.items.find((i) => i.dish_id === dishId);
+  if (line && line.quantity > 0) return { kind: "qty", quantity: line.quantity };
+  if (pending === dishId) return { kind: "adding" };
+  return { kind: "add" };
+}

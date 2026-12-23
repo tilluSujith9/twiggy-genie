@@ -3,7 +3,10 @@ import { artFor } from "./dishArt";
 import { cuisineOfDish } from "./FoodArt";
 import { DishArt } from "./GenieArt";
 import { photoFor } from "./photos";
-import type { Block, DishCard, Preview } from "./turn";
+import { cardState, type Block, type DishCard, type Preview } from "./turn";
+
+const MAX_PER_DISH = 20;
+type CartLines = { items: { dish_id: string; quantity: number }[] } | null;
 
 const SPICE = ["Not spicy", "Mild", "Medium", "Spicy", "Hot", "Very hot"];
 
@@ -18,7 +21,8 @@ function DietMark({ diet }: { diet: DishCard["diet_type"] }) {
   );
 }
 
-export function DishCards({ dishes, onAdd, active }: { dishes: DishCard[]; onAdd: (d: DishCard, from: Element | null) => void; active: boolean }) {
+/** Dish cards. With a cart and onQty, a dish already on the bill shows "− 2 +" instead of Add. */
+export function DishCards({ dishes, onAdd, active, cart = null, pending = null, onQty }: { dishes: DishCard[]; onAdd: (d: DishCard, from: Element | null) => void; active: boolean; cart?: CartLines; pending?: string | null; onQty?: (d: DishCard, quantity: number) => void }) {
   if (!dishes.length) return null;
   return (
     <ul className="tiles" aria-label="Suggested dishes">
@@ -37,13 +41,28 @@ export function DishCards({ dishes, onAdd, active }: { dishes: DishCard[]; onAdd
                 <DietMark diet={d.diet_type} /> {d.jain ? "Jain, " : ""}{SPICE[d.spice].toLowerCase()}, {d.eta_minutes} min
               </p>
               <p className="tile-from">{d.restaurant_name}</p>
-              {active ? (
+              {(() => {
+                const state = onQty ? cardState(d.dish_id, cart, pending) : { kind: "add" as const };
+                if (state.kind === "qty") {
+                  return (
+                    <div className="tile-qty" role="group" aria-label={`${d.name} on your bill`}>
+                      <button type="button" onClick={() => onQty!(d, state.quantity - 1)} aria-label={state.quantity > 1 ? `One less ${d.name}` : `Remove ${d.name}`}>−</button>
+                      <span aria-live="polite">{state.quantity}</span>
+                      <button type="button" onClick={() => onQty!(d, state.quantity + 1)} disabled={state.quantity >= MAX_PER_DISH} aria-label={`One more ${d.name}`} title={state.quantity >= MAX_PER_DISH ? `Up to ${MAX_PER_DISH} per dish` : undefined}>+</button>
+                    </div>
+                  );
+                }
+                if (state.kind === "adding") {
+                  return <button type="button" className="tile-adding" disabled><span>Adding…</span><span>₹{d.price}</span></button>;
+                }
+                return null;
+              })() ?? (active ? (
                 <button type="button" onClick={(e) => onAdd(d, e.currentTarget.closest(".tile")?.querySelector(".tile-pic") ?? null)} aria-label={`Add ${d.name}, ₹${d.price}`}>
                   <span>Add</span><span>₹{d.price}</span>
                 </button>
               ) : (
                 <p className="tile-price">₹{d.price}</p>
-              )}
+              ))}
             </div>
           </li>
         );

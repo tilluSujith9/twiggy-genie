@@ -34,6 +34,8 @@ export function Chat({ user }: { user: Profile }) {
   const { messages, sendMessage, status, error } = useChat();
   const [input, setInput] = useState("");
   const [lang, setLang] = useState<SpeechLang>("en-IN");
+  // The dish whose Add was just tapped: its card says "Adding…" until the bill has it.
+  const [adding, setAdding] = useState<string | null>(null);
   // Phones get a shorter hint so it fits beside the language, mic and Ask buttons.
   const [narrow, setNarrow] = useState(false);
   useEffect(() => {
@@ -108,6 +110,15 @@ export function Chat({ user }: { user: Profile }) {
     },
     [],
   );
+
+  // When Genie's turn ends, reread the bill, then let the tapped card show its quantity (or Add again
+  // if Genie couldn't add it, e.g. a dish from another restaurant).
+  useEffect(() => {
+    if (busy || !adding) return;
+    let live = true;
+    void refreshCart().then(() => live && setAdding(null));
+    return () => { live = false; };
+  }, [busy, adding, refreshCart]);
 
   // Refresh the ticket whenever a tool finishes; follow any order Genie places.
   const toolOutputs = messages.flatMap((m) => m.parts.filter((p) => isToolUIPart(p) && p.state === "output-available"));
@@ -234,7 +245,11 @@ export function Chat({ user }: { user: Profile }) {
                     <DishCards
                       dishes={extras.dishes}
                       active={idx === cardsTurn && !busy}
+                      cart={cart}
+                      pending={adding}
+                      onQty={(d, q) => void editCart(d.dish_id, q)}
                       onAdd={(d, from) => {
+                        setAdding(d.dish_id);
                         const art = artFor({ name: d.name, cuisine: cuisineOfDish(d.name), diet_type: d.diet_type }).id;
                         showDish(art);
                         flash("whirl");

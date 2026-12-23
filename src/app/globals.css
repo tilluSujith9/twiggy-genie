@@ -764,3 +764,72 @@ button:active:not(:disabled) { transform: scale(0.96); }
   .gapp-links { font-size: 14px; }
   .loc-btn { max-width: 112px; padding: 4px 8px; }
 }
+/* Dish cards: a dish on the bill shows its quantity, like the bill does */
+.tile-qty { margin-top: auto; min-height: 44px; display: flex; align-items: center; justify-content: space-between; border: 2px solid var(--blue); border-radius: 14px; background: #fff; color: var(--blue); font-weight: 700; font-size: 17px; }
+.tile-qty button { width: 44px; height: 40px; border: 0; background: transparent; color: var(--blue); font-size: 24px; line-height: 1; cursor: pointer; padding: 0; display: grid; place-items: center; margin: 0; min-height: 0; }
+.tile-qty button:hover { background: var(--bubble); }
+.tile-qty button:disabled { color: var(--line); cursor: default; background: transparent; }
+.tile-body .tile-adding { opacity: 0.7; cursor: progress; }
+/* Fieldsets default to min-width: min-content, which pushed the diet and allergy choices past
+   the screen on narrow phones (sign-up and account). Let them shrink and their chips wrap. */
+fieldset { min-width: 0; }
+fieldset .chips, .auth-form fieldset > div { flex-wrap: wrap; }
+.auth-form, .auth-form > * { min-width: 0; }
+@media (max-width: 420px) { .auth-row { grid-template-columns: minmax(0, 1fr); } }
+/* The sign-in genie sits inside the page on tablets instead of hanging off its right edge */
+@media (max-width: 1100px) { .auth-genie { right: 0; } }
+.auth-genie { right: 0; }
+/* The body grows with long pages, so the sunburst reaches the bottom (phones ignore "fixed") */
+html, body { height: auto; min-height: 100%; }
+html { background: var(--sky); }
+/* ══ Sign-in, refined: sliding tabs, folding sign-up fields, a demo chat that plays ═══════ */
+.auth-tabs.slide { position: relative; isolation: isolate; }
+.auth-tabs.slide button { position: relative; z-index: 1; background: transparent; transition: color 0.25s ease; }
+.auth-tabs.slide button[aria-selected="true"] { background: transparent; color: var(--ink); }
+.auth-tab-pill { position: absolute; z-index: 0; top: 0.25rem; bottom: 0.25rem; left: 0.25rem; width: calc(50% - 0.25rem); border-radius: 999px; background: #fff; box-shadow: 0 1px 4px rgba(27, 31, 59, 0.12); transition: transform 0.32s cubic-bezier(0.3, 0.7, 0.2, 1); }
+.auth-tabs.slide[data-mode="signup"] .auth-tab-pill { transform: translateX(100%); }
+
+.fold { display: grid; grid-template-rows: 0fr; opacity: 0; margin-top: -0.9rem; transition: grid-template-rows 0.35s cubic-bezier(0.3, 0.7, 0.2, 1), opacity 0.25s ease, margin-top 0.35s ease; }
+.fold[data-open="true"] { grid-template-rows: 1fr; opacity: 1; margin-top: 0; }
+.fold-inner { overflow: hidden; display: grid; gap: 0.9rem; min-height: 0; flex-wrap: nowrap; }
+.fold-inner > fieldset { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.pw { position: relative; display: block; }
+.pw input { width: 100%; padding-right: 72px !important; box-sizing: border-box; }
+.pw-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); min-height: 36px; padding: 0 12px; border: 0; border-radius: 10px; background: var(--card); color: var(--blue); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.pw-toggle:hover { background: var(--bubble); }
+
+.auth-form input:not([type="radio"]):not([type="checkbox"]), .auth-form select { transition: border-color 0.2s ease, box-shadow 0.2s ease; }
+.auth-form input:not([type="radio"]):not([type="checkbox"]):focus, .auth-form select:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(29, 95, 168, 0.15); outline: 0; }
+.auth-form .chip { transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease; }
+.auth-form .primary, .auth-guest { transition: transform 0.15s ease, filter 0.2s ease, opacity 0.2s ease; }
+.auth-form .primary:hover:not(:disabled) { filter: brightness(1.08); }
+.auth-guest:hover:not(:disabled) { transform: translateY(-1px); }
+.auth-error { margin: 0; padding: 10px 14px; border-radius: 12px; background: #FDECE8; color: var(--red); font-size: 15px; animation: shake 0.4s ease; }
+@keyframes shake { 0%, 100% { transform: none; } 20% { transform: translateX(-6px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+
+/* The demo chat plays in place: a fixed height keeps the page from jumping */
+.demo { min-height: 13.5rem; align-content: start; }
+.demo p { animation: demo-in 0.35s cubic-bezier(0.3, 0.7, 0.2, 1) both; opacity: 1; }
+.demo .demo-typing { justify-self: start; display: inline-flex; gap: 5px; padding: 14px 16px; background: #fff; border-radius: 22px 22px 22px 6px; }
+.demo-typing i { width: 8px; height: 8px; border-radius: 50%; background: var(--blue-mid); animation: dot 1s ease-in-out infinite; }
+.demo-typing i:nth-child(2) { animation-delay: 0.15s; }
+.demo-typing i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes demo-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes dot { 0%, 100% { transform: translateY(0); opacity: 0.5; } 50% { transform: translateY(-4px); opacity: 1; } }
+
+/* Desktop: the two halves balanced and centred on the screen */
+@media (min-width: 861px) {
+  .auth { min-height: 100dvh; align-items: center; align-content: center; }
+  .auth-form { box-shadow: 0 18px 50px rgba(29, 95, 168, 0.12); }
+}
+@media (max-width: 760px) {
+  .demo { display: none; }
+  .auth-genie { display: block; width: 6.5rem; right: 0; top: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fold, .auth-tab-pill, .auth-error, .demo p { transition: none; animation: none; }
+}
+@media (max-width: 760px) { .auth-genie .stage-art { display: block; height: auto; width: 100%; } .auth-copy { max-width: 64%; } }
+/* The demo chat times itself in code; drop the older theme's fixed delays */
+.demo .demo-user, .demo .demo-genie, .demo .demo-confirm, .demo .demo-typing { animation-delay: 0s; }
