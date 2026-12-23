@@ -833,3 +833,8 @@ html { background: var(--sky); }
 @media (max-width: 760px) { .auth-genie .stage-art { display: block; height: auto; width: 100%; } .auth-copy { max-width: 64%; } }
 /* The demo chat times itself in code; drop the older theme's fixed delays */
 .demo .demo-user, .demo .demo-genie, .demo .demo-confirm, .demo .demo-typing { animation-delay: 0s; }
+/* Google sign-in, and the welcome note for new Google users */
+.auth-google { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 50px; border: 2px solid var(--line); border-radius: 16px; background: #fff; color: var(--ink); font-weight: 700; font-size: 16px; text-decoration: none; transition: border-color 0.2s ease, background 0.2s ease; }
+.auth-google:hover { border-color: var(--blue); background: var(--card); }
+.auth-google[aria-disabled="true"] { opacity: 0.6; pointer-events: none; }
+.welcome-note { margin: 0 0 18px; padding: 14px 18px; border-radius: 16px; background: #FFF6D8; border: 2px solid var(--sun); font-size: 16px; }

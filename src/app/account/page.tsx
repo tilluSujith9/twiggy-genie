@@ -10,7 +10,8 @@ export const dynamic = "force-dynamic";
 
 const STATUS = (s: string) => s.charAt(0) + s.slice(1).toLowerCase().replace(/_/g, " ");
 
-export default async function AccountPage() {
+export default async function AccountPage({ searchParams }: { searchParams: Promise<{ welcome?: string }> }) {
+  const { welcome } = await searchParams;
   const user = await currentUser();
   if (!user) redirect("/login");
   const orders = await listOrders(await getDb(), user, 20, now());
@@ -20,6 +21,12 @@ export default async function AccountPage() {
         <h1>Your account</h1>
         <a href="/genie">Back to Genie</a>
       </div>
+      {welcome && (
+        <p className="welcome-note" role="status">
+          Welcome{user.name ? `, ${user.name.split(" ")[0]}` : ""}! Before you order, tell Genie your diet, any allergies and your city.
+          Genie uses them to keep unsafe dishes off your bill. You start as vegetarian in Bengaluru with no allergies.
+        </p>
+      )}
       <section>
         <h2>Profile</h2>
         <AccountForm user={publicUser(user)} />
