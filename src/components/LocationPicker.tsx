@@ -29,7 +29,7 @@ export function LocationPicker({ city, address, billFrom }: { city: string; addr
   return (
     <div className="loc">
       <button type="button" className="loc-btn" aria-expanded={open} onClick={() => setOpen(!open)}>
-        Delivering to <strong>{address || title(city)}</strong>
+        <span className="loc-label">Delivering to </span><strong>{address || title(city)}</strong>
         <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="2" /></svg>
       </button>
       {open && (

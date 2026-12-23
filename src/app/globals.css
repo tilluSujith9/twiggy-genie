@@ -698,3 +698,69 @@ button:active:not(:disabled) { transform: scale(0.96); }
 .loc-actions button { min-height: 40px; padding: 0 14px; border-radius: 10px; border: 2px solid var(--line); background: #fff; font: inherit; font-weight: 700; cursor: pointer; }
 .loc-actions .loc-save { background: var(--blue); border-color: var(--blue); color: #fff; }
 .group-placed .stamp { margin: 4px auto 26px; }
+/* Sign-in: try as a guest, and bubbles that hug their text */
+.auth-intro { align-content: center; }
+.demo { align-content: start; }
+.demo p { height: auto; }
+.auth-guest { display: grid; gap: 2px; width: 100%; min-height: 64px; padding: 12px 18px; border: 0; border-radius: 18px; background: var(--sun, #FFCB57); color: var(--ink); font: inherit; font-weight: 800; font-size: 18px; cursor: pointer; text-align: center; }
+.auth-guest span { font-weight: 400; font-size: 14px; }
+.auth-guest:hover { filter: brightness(1.04); }
+.auth-guest:disabled { opacity: 0.6; cursor: default; }
+.auth-or { display: flex; align-items: center; gap: 10px; margin: 2px 0; color: var(--muted); font-size: 14px; }
+.auth-or::before, .auth-or::after { content: ""; flex: 1; border-top: 2px dashed var(--line); }
+/* Phones: the bill one tap away, and an ask box that fits */
+.bill-peek { display: none; }
+@media (max-width: 899px) {
+  .bill-peek { display: block; position: fixed; right: 12px; bottom: 16px; z-index: 8; padding: 12px 18px; border-radius: 999px; background: var(--blue); color: #fff; font-weight: 700; text-decoration: none; box-shadow: 0 6px 18px rgba(30, 60, 140, 0.3); }
+  #bill { scroll-margin-top: 12px; }
+}
+@media (max-width: 520px) {
+  .ask { gap: 4px; padding: 5px; }
+  .ask input { padding: 0 10px; font-size: 16px; }
+  .ask .mic, .lang { width: 40px; min-width: 40px; height: 40px; }
+  .lang { padding: 0; font-size: 14px; }
+  .ask-go { padding: 0 16px; min-height: 44px; }
+}
+/* ══ Phones: an app, not a squeezed page ════════════════════════════════════════════════
+   One-line header, a one-line greeting with the diet tags, then the chat fills the screen
+   with the ask box at the bottom. The bill follows below, one tap away from the bill button. */
+@media (max-width: 760px) {
+  .gapp { padding: 10px 10px 96px; }
+  .gapp-head { flex-wrap: nowrap; gap: 8px; margin-bottom: 8px; }
+  .gapp-brand { font-size: 24px; white-space: nowrap; }
+  .gapp-links { flex-wrap: nowrap; gap: 10px; font-size: 15px; }
+  .loc-label { display: none; }
+  .loc-btn { min-height: 36px; padding: 4px 10px; max-width: 132px; }
+  .loc-btn strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .loc-pop { position: fixed; left: 10px; right: 10px; top: 56px; width: auto; }
+  .gapp-main { gap: 10px; }
+  .stage { display: block; flex-basis: 100%; }
+  .stage h1 { font-size: 22px; line-height: 1.15; }
+  .stage-art { display: none; }
+  .stage .profile { flex-wrap: nowrap; overflow-x: auto; margin-top: 6px; scrollbar-width: none; }
+  .stage .profile li { flex: none; font-size: 13px; padding: 1px 10px; }
+  .chatbox { height: calc(100dvh - 132px); min-height: 420px; border-radius: 24px; }
+  .chat-scroll { padding: 14px 10px 8px; }
+  .chat-foot { padding: 6px 8px 8px; }
+  .prompts { flex-wrap: nowrap; overflow-x: auto; min-height: 0; padding-bottom: 2px; scrollbar-width: none; }
+  .prompts button { flex: none; min-height: 38px; padding: 0 12px; font-size: 14px; }
+  .courier-home { width: 36px; overflow: hidden; }
+  .tile-pic { height: 96px; }
+  .bill-peek { bottom: max(14px, env(safe-area-inset-bottom)); }
+  /* Sign-in: the "Try it now" button on the first screen */
+  .auth { gap: 12px; padding: 12px; }
+  .auth-intro { padding: 0; gap: 8px; }
+  .auth-intro h1 { font-size: 40px; }
+  .auth-intro p { font-size: 16px; }
+  .auth-copy { max-width: 62%; }
+  .demo { display: none; }
+  .auth-genie { width: 7rem; top: -0.25rem; }
+  .auth-form { padding: 18px; border-radius: 24px; }
+}
+@media (max-width: 760px) { .auth { align-content: start; min-height: 0; } }
+@media (max-width: 400px) {
+  .gapp-brand { font-size: 20px; }
+  .gapp-head, .gapp-links { gap: 6px; }
+  .gapp-links { font-size: 14px; }
+  .loc-btn { max-width: 112px; padding: 4px 8px; }
+}

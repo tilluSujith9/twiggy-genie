@@ -34,6 +34,15 @@ export function Chat({ user }: { user: Profile }) {
   const { messages, sendMessage, status, error } = useChat();
   const [input, setInput] = useState("");
   const [lang, setLang] = useState<SpeechLang>("en-IN");
+  // Phones get a shorter hint so it fits beside the language, mic and Ask buttons.
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const m = window.matchMedia("(max-width: 520px)");
+    const on = () => setNarrow(m.matches);
+    on();
+    m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, []);
   useEffect(() => {
     if (localStorage.getItem("twiggy-mic-lang") === "hi-IN") setLang("hi-IN");
   }, []);
@@ -260,7 +269,7 @@ export function Chat({ user }: { user: Profile }) {
             </div>
             <form className="ask" onSubmit={(e) => (e.preventDefault(), send(input))}>
               <label htmlFor="msg" className="sr-only">Ask Genie for food</label>
-              <input id="msg" ref={inputRef} value={input} onChange={(e) => setInput(e.target.value)} placeholder={listening ? (lang === "hi-IN" ? "सुन रहा हूँ… बोलकर ✕ दबाएँ" : "Listening… press ✕ when you're done") : lang === "hi-IN" ? "जो खाने का मन हो, बताइए" : "Ask me for whatever you're craving"} autoComplete="off" />
+              <input id="msg" ref={inputRef} value={input} onChange={(e) => setInput(e.target.value)} placeholder={listening ? (lang === "hi-IN" ? "सुन रहा हूँ… बोलकर ✕ दबाएँ" : "Listening… press ✕ when you're done") : lang === "hi-IN" ? (narrow ? "क्या खाएँगे?" : "जो खाने का मन हो, बताइए") : narrow ? "Ask me for anything" : "Ask me for whatever you're craving"} autoComplete="off" />
               <LangSwitch
                 lang={lang}
                 disabled={listening}
@@ -287,6 +296,11 @@ export function Chat({ user }: { user: Profile }) {
           </div>
         </section>
 
+        {(cart?.items.length ?? 0) > 0 && (
+          <a className="bill-peek" href="#bill">
+            Bill: {cart!.items.reduce((n, it) => n + it.quantity, 0)} {cart!.items.reduce((n, it) => n + it.quantity, 0) === 1 ? "item" : "items"}, ₹{cart!.total}
+          </a>
+        )}
         <CartTicket
           group={group}
           onGroupStart={() => {

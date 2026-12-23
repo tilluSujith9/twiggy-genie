@@ -44,6 +44,15 @@ export default function LoginPage() {
     setError((await res.json()).error?.message ?? "Something went wrong. Try again.");
   }
 
+  async function tryAsGuest() {
+    setBusy(true);
+    setError("");
+    const res = await fetch("/api/auth/guest", { method: "POST" });
+    setBusy(false);
+    if (res.ok) return router.push("/genie");
+    setError((await res.json()).error?.message ?? "Something went wrong. Try again.");
+  }
+
   return (
     <main className="auth">
       <section className="auth-intro">
@@ -60,6 +69,11 @@ export default function LoginPage() {
         </div>
       </section>
       <form className="auth-form" onSubmit={submit}>
+        <button type="button" className="auth-guest" onClick={tryAsGuest} disabled={busy}>
+          Try it now, no sign-up
+          <span>As a guest: vegetarian, allergic to peanuts, in Bengaluru</span>
+        </button>
+        <p className="auth-or"><span>or use your account</span></p>
         <div className="auth-tabs" role="tablist">
           <button type="button" role="tab" aria-selected={mode === "login"} onClick={() => setMode("login")}>Log in</button>
           <button type="button" role="tab" aria-selected={mode === "signup"} onClick={() => setMode("signup")}>Create account</button>

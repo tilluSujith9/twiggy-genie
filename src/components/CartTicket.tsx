@@ -59,7 +59,7 @@ export function CartTicket({ cart, order, action, busy, onAct, onEdit, onGroupSt
   const items = cart?.items ?? [];
   const live = order && order.status !== "DELIVERED" && order.status !== "CANCELLED";
   return (
-    <section className="bill" aria-label="Your bill">
+    <section id="bill" className="bill" aria-label="Your bill">
       <div className="bill-top" />
       <div className="bill-paper">
         <div className="bill-head">
