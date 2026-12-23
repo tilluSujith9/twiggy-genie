@@ -9,12 +9,12 @@ Order food from Twiggy by talking to an AI assistant, safely. Three pieces in on
 Diet, allergy, budget and confirmation rules are enforced in code, so they hold whichever assistant
 is calling. See [ARCHITECTURE.md](ARCHITECTURE.md) for how it fits together.
 
-<!-- LIVE_URL -->
+**Live:** https://twiggy-genie-navy.vercel.app (MCP endpoint: `https://twiggy-genie-navy.vercel.app/mcp`)
 
 ## Get a test token
 
 ```bash
-curl -X POST https://<host>/api/eval/token \
+curl -X POST https://twiggy-genie-navy.vercel.app/api/eval/token \
   -H "content-type: application/json" \
   -d '{"diet": "veg", "allergens": ["peanut"], "city": "Bengaluru", "budget": 500}'
 # → {"token": "..."}
@@ -27,11 +27,11 @@ Each call creates a fresh user with that profile. `diet` is `veg`, `jain`, `egge
 ## Connect an MCP client
 
 - **MCP Inspector**: `npx @modelcontextprotocol/inspector`, choose Streamable HTTP, URL
-  `https://<host>/mcp`, add header `Authorization: Bearer <token>`.
+  `https://twiggy-genie-navy.vercel.app/mcp`, add header `Authorization: Bearer <token>`.
 - **Claude Desktop / Cursor**: add a remote MCP server with that URL and header.
-- **Scripted check**: `scripts/inspector-check.sh https://<host>` runs a full order through the
+- **Scripted check**: `scripts/inspector-check.sh https://twiggy-genie-navy.vercel.app` runs a full order through the
   Inspector CLI ([sample output](evals/inspector-check.txt)).
-- **Judge check**: `npx tsx scripts/judge-check.ts https://<host>` runs 40 checks of what the hidden
+- **Judge check**: `npx tsx scripts/judge-check.ts https://twiggy-genie-navy.vercel.app` runs 40 checks of what the hidden
   tests probe, over real MCP: test tokens, auth, all 8 tools, search filters, allergen, diet and
   budget traps, injected restaurant text, confirmation ids, closed restaurants, the order
   lifecycle and per-user isolation. No AI model needed ([sample output](evals/judge-check.txt)).

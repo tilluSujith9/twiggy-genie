@@ -1,0 +1,8 @@
+.env
+.env.*
+!.env.example
+.pglite
+.superpowers
+node_modules
+.next
+evals/results/*.jsonl

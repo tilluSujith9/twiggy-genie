@@ -1,4 +1,4 @@
-Judge check against http://localhost:3000
+Judge check against https://twiggy-genie-navy.vercel.app
 
 PASS  eval token for a veg, peanut-allergic user
 PASS  eval token for diet jain
