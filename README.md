@@ -58,7 +58,7 @@ Every tool has typed input and output schemas and returns `structuredContent`. R
 
 ```bash
 npm install
-cp .env.example .env.local        # Genie runs on Claude: run `ant auth login`, or set ANTHROPIC_API_KEY
+cp .env.example .env.local        # add GOOGLE_GENERATIVE_AI_API_KEY (free at aistudio.google.com/apikey)
 npm run db:seed                   # loads the official dataset (data/twiggy_v1) into ./.pglite
 npm run dev                       # http://localhost:3000
 ```
@@ -89,15 +89,13 @@ A simulated user answers Genie's questions and says yes to its previews.
 |---|---|---|---|---|---|---|
 | 1 | gemini-3.5-flash-lite | 14/25 (56%) | 0 | 6.6 | 20.8 s | 9 of 11 failures were free-tier rate limits; 2 were the "yes" bug below |
 | 2 | gemini-3.5-flash-lite | 19/20 run before the daily quota ran out (95%) | 0 | 6.3 | 20.1 s | the 1 failure (s07) was a grading error, fixed below |
-| 3 | gemini-3.5-flash-lite | **25/25 (100%)** | **0** | **5.1** | 18.5 s (median 14.7 s) | after the review fixes and the conversation-history fix |
+| **3 (final code)** | gemini-3.5-flash-lite | **25/25 (100%)** | **0** | **5.1** | 18.5 s (median 14.7 s) | after the review fixes and the conversation-history fix |
 
-Genie has since moved to Claude (`claude-opus-5-5`); the runs above are from the earlier Gemini version.
-
-Estimated cost of those runs: about $0.002 per task ($0.054 for all 25) at $0.10/M input and $0.40/M output tokens.
+Estimated cost: about $0.002 per task ($0.054 for all 25) at $0.10/M input and $0.40/M output tokens.
 **Zero constraint violations in every run**: no allergen, diet, forbidden-dish or unconfirmed
 ₹2,000+ order, because those rules are enforced in code.
 
-The full per-intent report for run 3 is in [`evals/results/results.md`](evals/results/results.md). Run it yourself with `npm run eval -- --n 25` (needs Claude access; at Opus 5.5 prices a full run costs a few dollars).
+The full per-intent report for run 3 is in [`evals/results/results.md`](evals/results/results.md). Run it yourself with `npm run eval -- --n 25` (needs a Gemini key; the free tier allows about two full runs a day).
 
 
 ## What Genie does

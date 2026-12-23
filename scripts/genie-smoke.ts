@@ -1,8 +1,8 @@
-// Live check of Genie on Claude: a short multi-turn conversation on the local database.
-// Run: npx tsx --env-file=.env.local scripts/genie-smoke.ts ["message" ...]
-import type Anthropic from "@anthropic-ai/sdk";
-import { claudeModel, claudeTurn } from "@/agent/claude";
+// Live check of Genie against Gemini: a short multi-turn conversation on the local database.
+// Run: npx tsx --env-file=.env.local scripts/genie-smoke.ts
+import type { ModelMessage } from "ai";
 import { getDb } from "@/db/client";
+import { runGenie } from "@/agent/run";
 import { createEvalUser, ProfileInput, userFromToken } from "@/domain/auth";
 import { setNow } from "@/lib/clock";
 import { seed } from "@/seed/seed";
@@ -12,22 +12,15 @@ const db = await getDb();
 await seed(db, "data/twiggy_v1");
 const { token } = await createEvalUser(db, ProfileInput.parse({ diet: "veg", allergens: ["peanut"], city: "Bengaluru" }));
 const user = (await userFromToken(db, token))!;
-const messages: Anthropic.Beta.BetaMessageParam[] = [];
-const shown = new Set<string>();
-let justShown = false;
+const messages: ModelMessage[] = [];
 
-console.log(`model: ${claudeModel()}`);
 for (const text of process.argv.slice(2).length ? process.argv.slice(2) : ["order something spicy under ₹300 that arrives in 30 minutes, no peanuts", "make it two", "yes"]) {
-  messages.push({ role: "user", content: [{ type: "text", text }] });
+  messages.push({ role: "user", content: text });
   const started = Date.now();
-  const r = await claudeTurn({ user, token, history: messages, lastUserText: text, shownPreviews: shown, previewJustShown: justShown });
-  messages.push(...r.appended);
-  justShown = false;
-  for (const c of r.calls) {
-    const id = (c.output?.structuredContent as { confirmation_id?: string } | undefined)?.confirmation_id;
-    if (c.name === "preview_order" && id) (shown.add(id), (justShown = true));
-  }
-  const calls = r.calls.map((c) => `${c.name}(${JSON.stringify(c.input).slice(0, 80)})${c.output.isError ? " ERROR" : ""}`);
-  console.log(`\n> ${text}\n  tools: ${calls.join(" | ") || "none"}\n  genie: ${r.text.trim()}\n  (${Date.now() - started} ms, ${r.usage.input} in / ${r.usage.output} out tokens)`);
+  const result = await runGenie({ user, token, messages });
+  const steps = await result.steps;
+  const calls = steps.flatMap((s) => s.toolCalls.map((c) => `${c.toolName}(${JSON.stringify(c.input).slice(0, 80)})`));
+  messages.push(...(await result.responseMessages));
+  console.log(`\n> ${text}\n  tools: ${calls.join(" | ") || "none"}\n  genie: ${(await result.text).trim()}\n  (${Date.now() - started} ms, ${(await result.totalUsage).totalTokens} tokens)`);
 }
 process.exit(0);

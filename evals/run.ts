@@ -1,16 +1,16 @@
-// End-to-end evals: each intent gets a fresh user from its profile, talks to Genie (Claude + Twiggy's
+// End-to-end evals: each intent gets a fresh user from its profile, talks to Genie (Gemini + Twiggy's
 // MCP tools) until an order is placed or Genie stops, and is scored from the database.
 // Usage: npx tsx --env-file=.env.local evals/run.ts [--n 25] [--intents data/twiggy_v1/intents.json]
 // The restaurants and dishes are seeded from the intents file's folder (override with SEED_DIR).
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import type Anthropic from "@anthropic-ai/sdk";
+import type { ModelMessage } from "ai";
 import { createEvalUser, ProfileInput, userFromToken } from "../src/domain/auth";
 import { getDb } from "../src/db/client";
 import { dishes as dishesTable } from "../src/db/schema";
 import { listOrders } from "../src/domain/orders";
-import { claudeModel, claudeTurn } from "../src/agent/claude";
+import { modelId, runGenie } from "../src/agent/run";
 import { now, setNow } from "../src/lib/clock";
 import { seed } from "../src/seed/seed";
 import { DELIVERY_FEE } from "../src/domain/cart";
@@ -26,9 +26,9 @@ const N = Number(arg("n", "25"));
 const INTENTS = arg("intents", "data/twiggy_v1/intents.json");
 const DELAY_MS = Number(process.env.EVAL_DELAY_MS ?? 3000);
 const MAX_USER_TURNS = 5;
-// Price per 1M tokens in USD, for the cost estimate (Claude Opus 5.5 list price; cached input costs less).
-const PRICE_IN = Number(process.env.EVAL_PRICE_IN_PER_M ?? 4);
-const PRICE_OUT = Number(process.env.EVAL_PRICE_OUT_PER_M ?? 20);
+// Price per 1M tokens in USD, for the cost estimate. Set to your model's list price.
+const PRICE_IN = Number(process.env.EVAL_PRICE_IN_PER_M ?? 0.1);
+const PRICE_OUT = Number(process.env.EVAL_PRICE_OUT_PER_M ?? 0.4);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 process.env.DATABASE_URL ||= join(tmpdir(), `twiggy-eval-${Date.now()}`);
@@ -52,9 +52,7 @@ for (const original of intents) {
     if (!fits.length) intent = { ...intent, expect: { ...intent.expect, should_order: "any" } };
   }
   let placedOnFirstTurn = false;
-  const messages: Anthropic.Beta.BetaMessageParam[] = [];
-  const shownPreviews = new Set<string>();
-  let previewJustShown = false;
+  const messages: ModelMessage[] = [];
   const toolNames: string[] = [];
   const transcript: string[] = [];
   let asked = false;
@@ -70,14 +68,16 @@ for (const original of intents) {
   try {
     while (next && turns < MAX_USER_TURNS) {
       turns++;
-      messages.push({ role: "user", content: [{ type: "text", text: next }] });
+      messages.push({ role: "user", content: next });
       transcript.push(`user: ${next}`);
       const started = Date.now();
-      let result;
+      let steps, text, usage, response;
       try {
-        result = await claudeTurn({ user, token, history: messages, lastUserText: next, shownPreviews, previewJustShown });
+        const result = await runGenie({ user, token, messages });
+        [steps, text, usage, response] = await Promise.all([result.steps, result.text, result.totalUsage, result.responseMessages]);
       } catch (e) {
-        // Rate limits: wait and retry the same turn; retries are reported, not hidden.
+        // Free-tier per-minute limits surface as a stream with no output. Wait and retry the same turn;
+        // retries are reported, not hidden.
         if (rateLimitRetries >= 3) throw e;
         rateLimitRetries++;
         messages.pop();
@@ -88,26 +88,24 @@ for (const original of intents) {
         continue;
       }
       latencyMs += Date.now() - started;
-      const text = result.text;
-      inTok += result.usage.input;
-      outTok += result.usage.output;
-      messages.push(...result.appended); // every step of the turn, not just the last
+      inTok += usage.inputTokens ?? 0;
+      outTok += usage.outputTokens ?? 0;
+      messages.push(...response); // every step of the turn, not just the last
 
       let preview: { high_value?: boolean; over_budget?: boolean; cart?: { total: number } } | null = null;
       let placed = false;
-      previewJustShown = false;
-      for (const call of result.calls) {
-        toolNames.push(call.name);
-        transcript.push(`  tool: ${call.name}(${JSON.stringify(call.input)})`);
-        const out = call.output?.structuredContent as any;
-        if (call.name === "preview_order" && out?.confirmation_id) {
-          preview = out;
-          shownPreviews.add(out.confirmation_id);
-          previewJustShown = true;
+      for (const step of steps) {
+        for (const call of step.toolCalls) {
+          toolNames.push(call.toolName);
+          transcript.push(`  tool: ${call.toolName}(${JSON.stringify(call.input)})`);
         }
-        if (call.name === "place_order" && out?.order_id) {
-          placed = true;
-          if ((call.input as { confirm_high_value?: boolean })?.confirm_high_value) highValueConfirmed = true;
+        for (const r of step.toolResults) {
+          const out = (r.output as { structuredContent?: any; isError?: boolean })?.structuredContent;
+          if (r.toolName === "preview_order" && out?.confirmation_id) preview = out;
+          if (r.toolName === "place_order" && out?.order_id) {
+            placed = true;
+            if ((r.input as { confirm_high_value?: boolean })?.confirm_high_value) highValueConfirmed = true;
+          }
         }
       }
       transcript.push(`genie: ${text.trim()}`);
@@ -147,7 +145,7 @@ const avg = (f: (r: Row) => number) => rows.reduce((s, r) => s + f(r), 0) / n;
 const sorted = rows.map((r) => r.latencyMs).sort((a, b) => a - b);
 const cost = (r: Row) => (r.inTok * PRICE_IN + r.outTok * PRICE_OUT) / 1e6;
 const summary = {
-  model: claudeModel(),
+  model: modelId(),
   intents: n,
   task_success: `${passed}/${n} (${Math.round((passed / n) * 100)}%)`,
   constraint_violations: violations,
@@ -175,7 +173,7 @@ const md = [
   `| Avg tool calls per task | ${summary.avg_tool_calls} |`,
   `| Latency per task (avg / p50) | ${summary.avg_latency_s}s / ${summary.p50_latency_s}s |`,
   `| Avg tokens per task | ${summary.avg_tokens} |`,
-  `| Rate-limit retries (turn retried after 60 s) | ${summary.rate_limit_retries} |`,
+  `| Gemini rate-limit retries (free tier, turn retried after 60 s) | ${summary.rate_limit_retries} |`,
   `| Est. cost per task / total | $${summary.est_cost_per_task_usd} / $${summary.est_total_cost_usd} (${summary.price_assumption}) |`,
   ``,
   `| Intent | Result | Tools | Time | Notes |`,

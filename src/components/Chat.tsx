@@ -14,7 +14,7 @@ import { LangSwitch, MicButton, speak, type SpeechLang } from "./Voice";
 import { NearYou, type Place } from "./NearYou";
 import { Preferences, DIET_LABEL, type Prefs } from "./Preferences";
 import { billAction, cardsReady, ideasFor, lastDishTurn, quickReplies, readTurn, type DishCard, type Preview } from "./turn";
-import { Blocks, ConfirmCard, DishCards } from "./TurnExtras";
+import { Blocks, ConfirmCard, DishCards, PlaceCards } from "./TurnExtras";
 
 type Profile = { name: string | null; address?: string | null; city: string; diet: string; allergens: string[]; budget: number | null };
 type Initial = { cart: BillCart; order: OrderView | null; group: HostGroup; places: Place[] };
@@ -189,16 +189,21 @@ export function Chat({ user, initial }: { user: Profile; initial: Initial }) {
   const showDish = useCallback((id: ArtId) => setStage((s) => (s.dish === id ? s : { dish: id, pop: s.pop + 1 })), []);
 
   const lastGenie = [...messages].reverse().find((m) => m.role === "assistant");
-  const turnsRead = messages.map((m) => (m.role === "assistant" ? readTurn(m.parts as never) : null));
-  const cardsTurn = lastDishTurn(messages.map((m, i) => ({ role: m.role, dishCount: turnsRead[i]?.dishes.length ?? 0 })));
-  const lastExtras = lastGenie ? readTurn(lastGenie.parts as never) : null;
+  // Each reply is read with the message that asked for it ("different restaurant" gets restaurant cards).
+  const askedBefore = (idx: number) => {
+    const m = messages.slice(0, idx).reverse().find((x) => x.role === "user");
+    return m ? m.parts.map((p) => (p.type === "text" ? p.text : "")).join(" ") : "";
+  };
+  const turnsRead = messages.map((m, i) => (m.role === "assistant" ? readTurn(m.parts as never, askedBefore(i)) : null));
+  const cardsTurn = lastDishTurn(messages.map((m, i) => ({ role: m.role, dishCount: (turnsRead[i]?.dishes.length ?? 0) + (turnsRead[i]?.places.length ?? 0) })));
+  const lastExtras = lastGenie ? turnsRead[messages.lastIndexOf(lastGenie)] : null;
   const placedNow = !!lastGenie?.parts.some((p) => isToolUIPart(p) && getToolOrDynamicToolName(p as never) === "place_order" && (p as { output?: { structuredContent?: { order_id?: string } } }).output?.structuredContent?.order_id);
   const genie = !busy && messages[messages.length - 1]?.role === "assistant" ? lastExtras?.preview ?? null : null;
   const firstShown = busy ? undefined : lastExtras?.dishes[0];
   useEffect(() => {
     if (firstShown) showDish(artFor({ name: firstShown.name, cuisine: cuisineOfDish(firstShown.name), diet_type: firstShown.diet_type }).id);
   }, [firstShown?.dish_id, showDish]); // eslint-disable-line react-hooks/exhaustive-deps
-  for (const t of turnsRead) for (const d of t?.dishes ?? []) if (!known.current.has(d.dish_id)) known.current.set(d.dish_id, { dish_id: d.dish_id, name: d.name, price: d.price, restaurant_name: d.restaurant_name });
+  for (const t of turnsRead) for (const d of [...(t?.dishes ?? []), ...(t?.places.flatMap((p) => p.picks) ?? [])]) if (!known.current.has(d.dish_id)) known.current.set(d.dish_id, { dish_id: d.dish_id, name: d.name, price: d.price, restaurant_name: d.restaurant_name });
 
   // ── Checkout, direct: a preview from the server (or Genie's own), then the user's yes for exactly that total ──
   const [checkout, setCheckout] = useState<Preview | null>(null);
@@ -371,6 +376,7 @@ export function Chat({ user, initial }: { user: Profile; initial: Initial }) {
                     <Steps parts={m.parts.filter(isToolUIPart)} live={live} />
                     {m.parts.map((part, i) => (part.type === "text" && part.text.trim() ? <p key={i} className="say say-genie"><Rich text={part.text} /></p> : null))}
                     {extras && <Blocks blocks={extras.blocked} />}
+                    {extras && cardsReady({ isLast: idx === messages.length - 1, busy }) && <PlaceCards places={extras.places} active={idx === cardsTurn || !busy} cart={cart} onQty={(d, q) => sync.set(d.dish_id, q)} onAdd={addDish} onMenu={(p) => send(`Show me the menu at ${p.name}`)} />}
                     {extras && cardsReady({ isLast: idx === messages.length - 1, busy }) && <DishCards dishes={extras.dishes} active={idx === cardsTurn || !busy} cart={cart} onQty={(d, q) => sync.set(d.dish_id, q)} onAdd={addDish} />}
                     {preview && <ConfirmCard preview={preview} active={latest && !paying} onConfirm={() => void place(preview)} onChange={() => inputRef.current?.focus()} />}
                   </div>

@@ -2,8 +2,8 @@
 import { artFor } from "./dishArt";
 import { cuisineOfDish } from "./FoodArt";
 import { DishArt } from "./GenieArt";
-import { photoFor } from "./photos";
-import { cardState, type Block, type DishCard, type Preview } from "./turn";
+import { photoFor, restaurantPhoto } from "./photos";
+import { cardState, type Block, type DishCard, type PlaceCard, type Preview } from "./turn";
 
 const MAX_PER_DISH = 20;
 type CartLines = { items: { dish_id: string; quantity: number }[] } | null;
@@ -64,6 +64,59 @@ export function DishCards({ dishes, onAdd, active, cart = null, pending = null, 
                 <p className="tile-price">₹{d.price}</p>
               ))}
             </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Restaurants Genie offers: what they cook, how fast, and the dishes worth trying, each addable. */
+export function PlaceCards({ places, onAdd, onQty, onMenu, active, cart = null }: { places: PlaceCard[]; onAdd: (d: DishCard, from: Element | null) => void; onQty: (d: DishCard, quantity: number) => void; onMenu: (p: PlaceCard) => void; active: boolean; cart?: CartLines }) {
+  if (!places.length) return null;
+  return (
+    <ul className="places" aria-label="Suggested restaurants">
+      {places.map((p, i) => {
+        const photo = restaurantPhoto(p.cuisines[0], p.restaurant_id);
+        return (
+          <li key={p.restaurant_id} className="place" style={{ "--i": i } as React.CSSProperties}>
+            <div className="place-head">
+              {photo ? <img src={photo} alt="" className="place-pic" loading="lazy" /> : <span className="place-pic" aria-hidden="true" />}
+              <div>
+                <p className="place-name">{p.name}</p>
+                <p className="place-facts">{p.cuisines.join(", ")} · ★ {p.rating.toFixed(1)} · {p.eta_minutes} min</p>
+              </div>
+            </div>
+            {p.picks.length > 0 && (
+              <>
+                <p className="place-good">Good here</p>
+                <ul className="place-picks">
+                  {p.picks.map((d) => {
+                    const state = cardState(d.dish_id, cart, null);
+                    return (
+                      <li key={d.dish_id}>
+                        <DietMark diet={d.diet_type} />
+                        <span className="pick-name">{d.name}</span>
+                        {state.kind === "qty" ? (
+                          <span className="pick-qty" role="group" aria-label={`${d.name} on your bill`}>
+                            <button type="button" onClick={() => onQty(d, state.quantity - 1)} aria-label={state.quantity > 1 ? `One less ${d.name}` : `Remove ${d.name}`}>−</button>
+                            <span key={state.quantity} className="bump">{state.quantity}</span>
+                            <button type="button" onClick={() => onQty(d, state.quantity + 1)} disabled={state.quantity >= MAX_PER_DISH} aria-label={`One more ${d.name}`}>+</button>
+                          </span>
+                        ) : active ? (
+                          <button type="button" className="pick-add" onClick={(e) => onAdd(d, e.currentTarget.closest(".place")?.querySelector(".place-pic") ?? null)} aria-label={`Add ${d.name}, ₹${d.price}`}>
+                            Add ₹{d.price}
+                          </button>
+                        ) : (
+                          <span className="pick-price">₹{d.price}</span>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </>
+            )}
+            {active && <button type="button" className="place-menu" onClick={() => onMenu(p)}>See the menu</button>}
           </li>
         );
       })}

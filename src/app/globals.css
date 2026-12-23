@@ -928,3 +928,23 @@ button:active:not(:disabled) { transform: scale(0.95); }
   .read-aloud { gap: 2px; }
 }
 .prefs-btn { min-height: 40px; }
+/* Restaurant cards: what a place cooks and what's good there */
+.places { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.place { display: flex; flex-direction: column; gap: 10px; padding: 12px; background: var(--card); border-radius: 22px; animation: say 0.35s ease-out both; animation-delay: calc(var(--i) * 70ms); }
+.place-head { display: flex; gap: 12px; align-items: center; }
+.place-pic { flex: none; width: 64px; height: 64px; border-radius: 16px; object-fit: cover; background: #DCEAF8; }
+.place-name { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.2; }
+.place-facts { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
+.place-good { margin: 0; font-size: 13px; font-weight: 700; color: var(--muted); }
+.place-picks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.place-picks li { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 4px 4px 10px; background: #fff; border-radius: 14px; }
+.pick-name { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; line-height: 1.2; }
+.pick-add { flex: none; min-height: 36px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--blue); color: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.pick-add:hover { background: #174A8B; }
+.pick-price { flex: none; font-weight: 700; padding-right: 8px; }
+.pick-qty { flex: none; display: inline-flex; align-items: center; gap: 4px; }
+.pick-qty button { width: 36px; height: 36px; border: 2px solid var(--blue); border-radius: 12px; background: #fff; color: var(--blue); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
+.pick-qty span { min-width: 20px; text-align: center; font-weight: 700; }
+.place-menu { align-self: flex-start; min-height: 40px; padding: 0 14px; border: 2px solid var(--blue); border-radius: 12px; background: transparent; color: var(--blue); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.place-menu:hover { background: var(--blue); color: #fff; }
+@media (prefers-reduced-motion: reduce) { .place { animation: none; } }

@@ -5,6 +5,17 @@ import { onePerName } from "@/domain/dedupe";
 export type DishCard = { dish_id: string; name: string; price: number; diet_type: "veg" | "egg" | "nonveg"; jain: boolean; spice: number; eta_minutes: number; restaurant_name: string };
 export type Preview = { confirmation_id: string; high_value: boolean; over_budget?: boolean; cart: { total: number; restaurant_name?: string | null; eta_minutes?: number | null; items: { name: string; quantity: number; line_total: number }[] } };
 export type Block = { code: string; message: string };
+/** A restaurant offered as a card: what it cooks, and the dishes worth trying there. */
+export type PlaceCard = { restaurant_id: string; name: string; cuisines: string[]; rating: number; eta_minutes: number; picks: DishCard[] };
+
+/** "different restaurant", "other places", "somewhere else": the user wants restaurants, not dishes.
+ * Typos allowed ("restaraunt"); "place the order" / "place it" is not a place. */
+export function asksForPlaces(text: string): boolean {
+  const t = text.toLowerCase();
+  if (/\b(rest\w*r\w*nts?|restros?|restos?|hotels?|dhabas?|cafes?|outlets?|somewhere|elsewhere|kahin aur)\b/.test(t)) return true;
+  if (/(रेस्टोरेंट|रेस्तरां|होटल|ढाबा|दूसरी जगह|कहीं और)/.test(t)) return true;
+  return /\bplaces?\b/.test(t) && !/\bplace\s+(the\s+|my\s+)?(order|it)\b/.test(t);
+}
 
 const SAFETY_CODES = new Set(["ALLERGEN", "DIET_VIOLATION", "RESTAURANT_CLOSED", "NEEDS_USER_YES", "INVALID_CONFIRMATION", "CONFIRMATION_EXPIRED", "CONFIRMATION_USED", "CART_CHANGED", "HIGH_VALUE_NOT_CONFIRMED", "OVER_BUDGET_NOT_CONFIRMED"]);
 
@@ -25,8 +36,9 @@ export function payload(out: any): any {
   }
 }
 
-export function readTurn(parts: Part[]): { dishes: DishCard[]; preview: Preview | null; blocked: Block[] } {
+export function readTurn(parts: Part[], userText = ""): { dishes: DishCard[]; places: PlaceCard[]; preview: Preview | null; blocked: Block[] } {
   let dishes: DishCard[] = [];
+  let found: any[] = [];
   let preview: Preview | null = null;
   const blocked: Block[] = [];
   let said = "";
@@ -40,6 +52,7 @@ export function readTurn(parts: Part[]): { dishes: DishCard[]; preview: Preview 
       continue;
     }
     if (name === "search_restaurants") {
+      found = (data?.results ?? []).filter((r: any) => r.is_open);
       dishes = (data?.results ?? [])
         .filter((r: any) => r.is_open)
         .flatMap((r: any) => r.matching_dishes.map((d: any) => ({ ...d, restaurant_name: r.name })));
@@ -50,8 +63,25 @@ export function readTurn(parts: Part[]): { dishes: DishCard[]; preview: Preview 
   }
   if (preview) dishes = [];
   dishes = onePerName(dishes, (d) => d.restaurant_name);
+  // Asked for restaurants: cards for the restaurants Genie named (else the top ones), each with its best dishes.
+  if (!preview && found.length && asksForPlaces(userText)) {
+    const low = said.toLowerCase();
+    const named = found.filter((r) => low.includes(String(r.name).toLowerCase())).sort((a, b) => low.indexOf(a.name.toLowerCase()) - low.indexOf(b.name.toLowerCase()));
+    const places: PlaceCard[] = (named.length ? named : found).slice(0, 4).map((r) => ({
+      restaurant_id: r.restaurant_id,
+      name: r.name,
+      cuisines: r.cuisines ?? [],
+      rating: r.rating,
+      eta_minutes: r.eta_minutes,
+      // The dish they asked about first, then what the place is known for.
+      picks: [...onePerName([...(r.matching_dishes ?? [])].sort((a: any, b: any) => (b.rating ?? 0) - (a.rating ?? 0))).slice(0, r.known_for?.length ? 1 : 2), ...(r.known_for ?? [])]
+        .slice(0, 2)
+        .map((d: any) => ({ ...d, restaurant_name: r.name })),
+    }));
+    return { dishes: [], places, preview, blocked };
+  }
   dishes = offered(dishes, said);
-  return { dishes, preview, blocked };
+  return { dishes, places: [], preview, blocked };
 }
 
 /**

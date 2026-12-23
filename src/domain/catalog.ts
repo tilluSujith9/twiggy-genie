@@ -52,7 +52,8 @@ export type RestaurantView = {
   description_flagged: boolean;
 };
 
-export type RestaurantHit = RestaurantView & { matching_dishes: DishView[] };
+/** known_for: the restaurant's two best-rated dishes that are safe for the user, beyond the matches. */
+export type RestaurantHit = RestaurantView & { matching_dishes: DishView[]; known_for: DishView[] };
 
 export function dishView(d: Dish, distanceKm: number): DishView {
   return {
@@ -134,7 +135,12 @@ export async function searchRestaurants(db: Db, user: User, input: SearchInput, 
     if (!candidates.length) continue;
     candidates.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
     const minPrep = Math.min(...candidates.map((d) => d.prepMinutes));
-    hits.push({ ...restaurantView(r, user, minPrep, now), matching_dishes: onePerName(candidates).slice(0, 5).map((d) => dishView(d, distance)) });
+    const matching = onePerName(candidates).slice(0, 5);
+    const shown = new Set(matching.map((d) => d.name.toLowerCase()));
+    const best = ds
+      .filter((d) => d.restaurantId === r.id && !shown.has(d.name.toLowerCase()) && checkDish(user, d).ok)
+      .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
+    hits.push({ ...restaurantView(r, user, minPrep, now), matching_dishes: matching.map((d) => dishView(d, distance)), known_for: onePerName(best).slice(0, 2).map((d) => dishView(d, distance)) });
   }
   hits.sort((a, b) => Number(b.is_open) - Number(a.is_open) || b.rating - a.rating || a.eta_minutes - b.eta_minutes);
   return hits.slice(0, input.limit);
