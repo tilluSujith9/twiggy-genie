@@ -215,6 +215,7 @@ export function Chat({ user, initial }: { user: Profile; initial: Initial }) {
   const action = billAction(cart, [checkout, genie]);
 
   async function review() {
+    if (addedNote.current !== null) (dropNote(addedNote.current), (addedNote.current = null));
     setPaying("review");
     try {
       await sync.idle();
@@ -406,7 +407,7 @@ export function Chat({ user, initial }: { user: Profile; initial: Initial }) {
                 <span className="thinking-text">{working ?? "Thinking…"}</span>
               </p>
             )}
-            {order && (order.order_id !== initial.order?.order_id || orderStage(order.status).live) && <OrderCard order={order} />}
+            {order && (order.order_id !== initial.order?.order_id || orderStage(order.status).live) && <OrderCard order={order} celebrate={order.order_id !== initial.order?.order_id} />}
             {error && <p className="form-error" role="alert">Genie couldn&apos;t answer: {error.message.replace(/\.$/, "")}. Send your message again.</p>}
             <div ref={end} />
           </div>

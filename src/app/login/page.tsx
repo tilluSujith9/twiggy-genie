@@ -118,7 +118,13 @@ export default function LoginPage() {
         <ArtDefs />
         <div className="auth-genie"><GenieStage dish="pavbhaji" mood={null} pop={0} /></div>
         <div className="auth-copy">
-          <h1>Twiggy Genie</h1>
+          <h1 className="kinetic" aria-label="Twiggy Genie">
+            {["Twiggy", "Genie"].map((word, w) => (
+              <span key={word} className="kinetic-word" aria-hidden="true">
+                {[...word].map((c, i) => <span key={i} style={{ "--i": w * 7 + i } as React.CSSProperties}>{c}</span>)}
+              </span>
+            ))}
+          </h1>
           <p>Tell Genie what you feel like eating. It knows your diet and allergies, and it never orders without your yes.</p>
         </div>
         <DemoChat />

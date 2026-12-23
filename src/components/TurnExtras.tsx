@@ -1,4 +1,5 @@
 "use client";
+import { useEffect, useState } from "react";
 import { artFor } from "./dishArt";
 import { cuisineOfDish } from "./FoodArt";
 import { DishArt } from "./GenieArt";
@@ -21,11 +22,27 @@ function DietMark({ diet }: { diet: DishCard["diet_type"] }) {
   );
 }
 
+/** Cards lean a little toward a mouse pointer (not touch): the card under it answers the hand. */
+function tilt(e: React.PointerEvent<HTMLElement>) {
+  if (e.pointerType !== "mouse") return;
+  const card = (e.target as Element).closest<HTMLElement>(".tile");
+  e.currentTarget.querySelectorAll<HTMLElement>(".tile.is-tilted").forEach((t) => t !== card && untiltOne(t));
+  if (!card) return;
+  const b = card.getBoundingClientRect();
+  card.classList.add("is-tilted");
+  card.style.setProperty("--ry", `${((e.clientX - b.left) / b.width - 0.5) * 8}deg`);
+  card.style.setProperty("--rx", `${(0.5 - (e.clientY - b.top) / b.height) * 8}deg`);
+}
+const untiltOne = (t: HTMLElement) => (t.classList.remove("is-tilted"), t.style.removeProperty("--rx"), t.style.removeProperty("--ry"));
+function untilt(e: React.PointerEvent<HTMLElement>) {
+  e.currentTarget.querySelectorAll<HTMLElement>(".tile.is-tilted").forEach(untiltOne);
+}
+
 /** Dish cards. With a cart and onQty, a dish already on the bill shows "− 2 +" instead of Add. */
 export function DishCards({ dishes, onAdd, active, cart = null, pending = null, onQty }: { dishes: DishCard[]; onAdd: (d: DishCard, from: Element | null) => void; active: boolean; cart?: CartLines; pending?: string | null; onQty?: (d: DishCard, quantity: number) => void }) {
   if (!dishes.length) return null;
   return (
-    <ul className="tiles" aria-label="Suggested dishes">
+    <ul className="tiles" aria-label="Suggested dishes" onPointerMove={tilt} onPointerLeave={untilt}>
       {dishes.map((d, i) => {
         const cuisine = cuisineOfDish(d.name);
         const art = artFor({ name: d.name, cuisine, diet_type: d.diet_type });
@@ -125,11 +142,29 @@ export function PlaceCards({ places, onAdd, onQty, onMenu, active, cart = null }
 }
 
 /** The placed order, in the chat: where it is, when it arrives, and a way to cancel while that's possible. */
-export function OrderCard({ order, onCancel }: { order: { order_id: string; status: string; restaurant_name: string; total: number; estimated_delivery_at: string; can_cancel?: boolean }; onCancel?: () => void }) {
+const CONFETTI = ["#FFD25E", "#1D5FA8", "#FF8A65", "#2E9E5B", "#7FB0E6", "#E85D75"];
+
+export function OrderCard({ order, onCancel, celebrate = false }: { celebrate?: boolean; order: { order_id: string; status: string; restaurant_name: string; total: number; estimated_delivery_at: string; can_cancel?: boolean }; onCancel?: () => void }) {
   const stage = orderStage(order.status);
+  // One burst when a newly placed order first appears, whatever step it has already reached.
+  const [party, setParty] = useState(celebrate);
+  useEffect(() => {
+    if (!party) return;
+    const t = setTimeout(() => setParty(false), 1600);
+    return () => clearTimeout(t);
+  }, [party]);
   const eta = new Date(order.estimated_delivery_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
   return (
     <section className={`order-card ${stage.live ? "is-live" : ""}`} aria-label="Your order">
+      {party && (
+        <div className="confetti" aria-hidden="true">
+          {Array.from({ length: 22 }, (_, i) => {
+            const angle = (i / 22) * Math.PI * 2;
+            const reach = 90 + ((i * 37) % 70);
+            return <span key={i} style={{ "--x": `${Math.cos(angle) * reach}px`, "--y": `${Math.sin(angle) * reach - 40}px`, "--r": `${(i * 97) % 360}deg`, "--c": CONFETTI[i % CONFETTI.length], "--d": `${(i % 5) * 30}ms` } as React.CSSProperties} />;
+          })}
+        </div>
+      )}
       <p className="order-head"><strong>{stage.label}</strong><span>{order.restaurant_name} · ₹{order.total}</span></p>
       {stage.step >= 0 && (
         <ol className="order-steps">
