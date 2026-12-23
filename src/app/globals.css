@@ -948,3 +948,5 @@ button:active:not(:disabled) { transform: scale(0.95); }
 .place-menu { align-self: flex-start; min-height: 40px; padding: 0 14px; border: 2px solid var(--blue); border-radius: 12px; background: transparent; color: var(--blue); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
 .place-menu:hover { background: var(--blue); color: #fff; }
 @media (prefers-reduced-motion: reduce) { .place { animation: none; } }
+/* The sunburst fills the whole screen even when a page is shorter than it (sign-in on phones) */
+body { min-height: 100vh; min-height: 100dvh; }

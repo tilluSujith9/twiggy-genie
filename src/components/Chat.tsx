@@ -416,7 +416,7 @@ export function Chat({ user, initial }: { user: Profile; initial: Initial }) {
             </div>
             <form className="ask" onSubmit={(e) => (e.preventDefault(), send(input))}>
               <label htmlFor="msg" className="sr-only">Ask Genie for food</label>
-              <input id="msg" ref={inputRef} value={input} onChange={(e) => setInput(e.target.value)} placeholder={listening ? (lang === "hi-IN" ? "सुन रहा हूँ… बोलकर ✕ दबाएँ" : "Listening… press ✕ when you're done") : lang === "hi-IN" ? (narrow ? "क्या खाएँगे?" : "जो खाने का मन हो, बताइए") : narrow ? "Ask me for anything" : "Ask me for whatever you're craving"} autoComplete="off" />
+              <input id="msg" ref={inputRef} value={input} onChange={(e) => setInput(e.target.value)} placeholder={listening ? (lang === "hi-IN" ? "सुन रहा हूँ… बोलकर ✕ दबाएँ" : "Listening… press ✕ when you're done") : lang === "hi-IN" ? (narrow ? "क्या खाएँगे?" : "जो खाने का मन हो, बताइए") : "Ask me for anything"} autoComplete="off" />
               <LangSwitch
                 lang={lang}
                 disabled={listening}

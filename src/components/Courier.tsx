@@ -1,4 +1,5 @@
 "use client";
+import { landingSpot } from "./landing";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ArtId } from "./dishArt";
 
@@ -61,9 +62,9 @@ export function useCourier() {
         if (trip.from?.isConnected) await go(spot(trip.from), 450, 20);
         setCarry(trip.art);
         await pause(90);
-        const bill = document.querySelector(".bill-paper");
-        const row = bill?.querySelector(`[data-line="${trip.dishId}"]`);
-        if (bill) await go(spot(row?.querySelector("svg") ?? bill), 950, 70);
+        const row = document.querySelector(`.bill-paper [data-line="${trip.dishId}"]`);
+        const target = landingSpot(document.querySelector(".bill-paper"), document.querySelector(".bill-bar"), trip.dishId);
+        if (target) await go(spot(target), 950, 70);
         setCarry(null);
         row?.animate([{ background: "#FFD25E", transform: "scale(1.05)" }, { background: "transparent", transform: "none" }], { duration: 600, easing: "ease-out" });
         await pause(120);
