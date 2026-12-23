@@ -503,7 +503,7 @@ button:active:not(:disabled) { transform: scale(0.96); }
 .tile-facts, .tile-from { margin: 0; font-size: 14px; color: var(--muted); display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
 .tile-facts .mark { flex: none; }
 .tile-body button { margin-top: auto; min-height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; border: 0; border-radius: 14px; background: var(--blue); color: #fff; font-weight: 700; cursor: pointer; }
-.tile-body button:hover { background: #174A8B; }
+.tile-body button:hover { background: #B86B00; }
 .tile-price { margin: auto 0 0; font-weight: 700; }
 .mark-veg { stroke: #2C8A3C; fill: #2C8A3C; } .mark-egg { stroke: #D9A21B; fill: #D9A21B; } .mark-nonveg { stroke: #8A3B12; fill: #8A3B12; }
 
@@ -541,7 +541,7 @@ button:active:not(:disabled) { transform: scale(0.96); }
 /* Ask box */
 .chat-foot { padding: 10px 24px 22px; display: flex; flex-direction: column; gap: 12px; }
 .prompts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-height: 52px; }
-.prompts button { min-height: 44px; padding: 0 16px; border: 2px solid var(--chip-line); border-radius: 22px; background: #fff; color: #174A8B; font-size: 15px; cursor: pointer; }
+.prompts button { min-height: 44px; padding: 0 16px; border: 2px solid var(--chip-line); border-radius: 22px; background: #fff; color: #B86B00; font-size: 15px; cursor: pointer; }
 .prompts button:hover { background: var(--bubble); }
 .courier-home { margin-left: auto; flex: none; transition: opacity 0.2s; }
 .ask { display: flex; gap: 8px; padding: 7px; background: var(--card); border-radius: 30px; }
@@ -656,8 +656,8 @@ button:active:not(:disabled) { transform: scale(0.96); }
 
 /* Group orders */
 .bill-invite { display: block; width: 100%; min-height: 48px; margin-top: 12px; border: 2px dashed var(--blue); border-radius: 16px; background: #fff; color: var(--blue); font-weight: 700; font-size: 16px; cursor: pointer; }
-.bill-invite:hover { background: #EEF3FF; }
-.bill-share { margin-top: 14px; padding: 12px; border-radius: 14px; background: #EEF3FF; font-size: 15px; }
+.bill-invite:hover { background: #F6E7C9; }
+.bill-share { margin-top: 14px; padding: 12px; border-radius: 14px; background: #F6E7C9; font-size: 15px; }
 .bill-share p { margin: 0 0 8px; }
 .bill-share-row { display: flex; gap: 8px; }
 .bill-share-row input { flex: 1; min-width: 0; padding: 8px 10px; border: 2px solid var(--line); border-radius: 10px; font: inherit; font-size: 14px; }
@@ -932,7 +932,7 @@ button:active:not(:disabled) { transform: scale(0.95); }
 .places { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
 .place { display: flex; flex-direction: column; gap: 10px; padding: 12px; background: var(--card); border-radius: 22px; animation: say 0.35s ease-out both; animation-delay: calc(var(--i) * 70ms); }
 .place-head { display: flex; gap: 12px; align-items: center; }
-.place-pic { flex: none; width: 64px; height: 64px; border-radius: 16px; object-fit: cover; background: #DCEAF8; }
+.place-pic { flex: none; width: 64px; height: 64px; border-radius: 16px; object-fit: cover; background: #3B5444; }
 .place-name { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.2; }
 .place-facts { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
 .place-good { margin: 0; font-size: 13px; font-weight: 700; color: var(--muted); }
@@ -940,7 +940,7 @@ button:active:not(:disabled) { transform: scale(0.95); }
 .place-picks li { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 4px 4px 10px; background: #fff; border-radius: 14px; }
 .pick-name { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; line-height: 1.2; }
 .pick-add { flex: none; min-height: 36px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--blue); color: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap; }
-.pick-add:hover { background: #174A8B; }
+.pick-add:hover { background: #B86B00; }
 .pick-price { flex: none; font-weight: 700; padding-right: 8px; }
 .pick-qty { flex: none; display: inline-flex; align-items: center; gap: 4px; }
 .pick-qty button { width: 36px; height: 36px; border: 2px solid var(--blue); border-radius: 12px; background: #fff; color: var(--blue); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
@@ -957,17 +957,17 @@ body { min-height: 100vh; min-height: 100dvh; }
 .thinking { display: flex; align-items: center; gap: 10px; }
 .thinking-text { font-size: 15px; color: var(--muted); animation: demo-in 0.25s ease-out both; }
 /* Order tracking card in the chat */
-.order-card { align-self: stretch; margin: 6px 0; padding: 14px 16px; border-radius: 22px; background: #fff; border: 2px solid #CFE3F6; display: grid; gap: 10px; animation: say 0.35s ease-out both; }
+.order-card { align-self: stretch; margin: 6px 0; padding: 14px 16px; border-radius: 22px; background: #fff; border: 2px solid #3B5444; display: grid; gap: 10px; animation: say 0.35s ease-out both; }
 .order-card.is-live { border-color: var(--blue); }
 .order-head { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
 .order-head strong { font-size: 18px; }
 .order-head span { color: var(--muted); font-size: 14px; }
 .order-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
 .order-steps li { position: relative; padding-top: 14px; font-size: 12px; line-height: 1.2; color: var(--muted); text-align: center; }
-.order-steps li::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 6px; border-radius: 3px; background: #DCEAF8; }
+.order-steps li::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 6px; border-radius: 3px; background: #3B5444; }
 .order-steps li.done::before { background: var(--blue); }
 .order-steps li.now { color: var(--ink); font-weight: 700; }
-.order-steps li.now::before { background: linear-gradient(90deg, var(--blue) 50%, #DCEAF8 50%); background-size: 200% 100%; animation: order-pulse 1.6s linear infinite; }
+.order-steps li.now::before { background: linear-gradient(90deg, var(--blue) 50%, #3B5444 50%); background-size: 200% 100%; animation: order-pulse 1.6s linear infinite; }
 @keyframes order-pulse { from { background-position: 100% 0; } to { background-position: 0 0; } }
 .order-eta { margin: 0; font-size: 15px; }
 @media (prefers-reduced-motion: reduce) { .order-steps li.now::before { animation: none; background: var(--blue); } .order-card, .thinking-text { animation: none; } }
@@ -994,7 +994,7 @@ body { min-height: 100vh; min-height: 100dvh; }
 @media (max-width: 760px) { .parade-dish { width: 118px; } .parade-dish img { height: 82px; } .parade-belt { animation-duration: 55s; } }
 
 /* Start screen: a shimmer while the picks load */
-.picks-loading .tile-pic, .picks-loading .tile-body p { background: linear-gradient(90deg, #E3EEF9 25%, #F3F8FD 50%, #E3EEF9 75%); background-size: 200% 100%; animation: shimmer 1.2s linear infinite; border-radius: 10px; color: transparent; }
+.picks-loading .tile-pic, .picks-loading .tile-body p { background: linear-gradient(90deg, #243A2C 25%, #2C4535 50%, #243A2C 75%); background-size: 200% 100%; animation: shimmer 1.2s linear infinite; border-radius: 10px; color: transparent; }
 .picks-loading .tile-body p { height: 14px; }
 @keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 
@@ -1063,36 +1063,36 @@ body { min-height: 100vh; min-height: 100dvh; }
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
-   NIGHT BAZAAR — the genie's lamp-lit night: deep indigo sky with a faint jali
+   NIGHT BAZAAR — the genie's lamp-lit night: deep tamarind night with a faint jali
    lattice, marigold lamp glow for every action, rani pink for warmth, and the
    bill as a cream paper chit. Yatra One (shop-sign lettering) for display.
    ════════════════════════════════════════════════════════════════════════════ */
 :root {
-  --night: #1E1850; --night-2: #261F63; --panel: #2C2470; --panel-2: #372D85; --rim: #4C41A3;
-  --marigold: #FFB627; --marigold-deep: #F29E0C; --rani: #E8457F; --cream: #FFF1D6; --haze: #C3BBEF;
+  --night: #1F3326; --night-2: #19291F; --panel: #243A2C; --panel-2: #2C4535; --rim: #3B5444;
+  --marigold: #E8A317; --marigold-deep: #C98A0C; --rani: #C7372F; --cream: #EFE3CC; --haze: #B9C4B1;
   --on-gold: #2A1A00;
   --sky: var(--night); --sky-2: var(--night-2);
   --ink: var(--cream); --muted: var(--haze);
   --blue: var(--marigold); --blue-mid: var(--marigold-deep);
-  --bubble: var(--panel-2); --card: var(--panel); --line: var(--rim); --chip-line: #6C60C8;
+  --bubble: var(--panel-2); --card: var(--panel); --line: var(--rim); --chip-line: #4C6A55;
   --sun: var(--marigold); --red: #FF7A66;
   --display: var(--font-night), var(--font-display), Georgia, serif;
-  --jali: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23FFF1D6' stroke-opacity='.06' stroke-width='1.5'%3E%3Cpath d='M32 4 60 32 32 60 4 32Z'/%3E%3Ccircle cx='32' cy='32' r='10'/%3E%3Cpath d='M32 22v-6M32 42v6M22 32h-6M42 32h6'/%3E%3C/g%3E%3C/svg%3E");
+  --jali: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23EFE3CC' stroke-opacity='.035' stroke-width='1.5'%3E%3Cpath d='M32 4 60 32 32 60 4 32Z'/%3E%3Ccircle cx='32' cy='32' r='10'/%3E%3Cpath d='M32 22v-6M32 42v6M22 32h-6M42 32h6'/%3E%3C/g%3E%3C/svg%3E");
   color-scheme: dark;
 }
 /* Paper islands keep warm paper colours: the bill and the pop-ups */
 .bill, .prefs-pop, .loc-pop {
-  --ink: #2A1F12; --muted: #6B5A45; --blue: #B4481B; --blue-mid: #C85A28; --bubble: #F6E7C9; --card: #FBEFD6;
+  --ink: #2A1F12; --muted: #6B5A45; --blue: #C7372F; --blue-mid: #A82D26; --bubble: #F6E7C9; --card: #FBEFD6;
   --line: #E3CFA8; --chip-line: #D9BE8C; --red: #C23B22; color: var(--ink); color-scheme: light;
 }
 html { background: var(--night); }
 body {
   color: var(--ink);
   background:
-    radial-gradient(55rem 38rem at 12% 92%, rgba(255, 182, 39, 0.16), transparent 62%),
-    radial-gradient(46rem 30rem at 92% 4%, rgba(232, 69, 127, 0.14), transparent 60%),
+    radial-gradient(55rem 38rem at 12% 92%, rgba(232, 163, 23, 0.16), transparent 62%),
+    radial-gradient(46rem 30rem at 92% 4%, rgba(199, 55, 47, 0.14), transparent 60%),
     var(--jali),
-    linear-gradient(180deg, #1A1446 0%, #231B5B 100%);
+    linear-gradient(180deg, #152219 0%, #19291F 100%);
   background-attachment: fixed;
 }
 ::selection { background: var(--marigold); color: var(--on-gold); }
@@ -1101,12 +1101,12 @@ h1, .gapp-brand { font-family: var(--display); font-weight: 400; letter-spacing:
 
 /* Gold actions carry dark text */
 .primary, .tile-body button, .confirm-go, .ask-go, .pick-add, .note-actions button:first-child, .say-me, .profile .profile-diet, .pref-diet, .bill-bar, .demo .demo-user { color: var(--on-gold) !important; }
-.tile-body button:hover, .pick-add:hover { background: #FFC85A; }
-.ask-go:disabled { background: #6C5A2E; color: #C9B48A !important; }
+.tile-body button:hover, .pick-add:hover { background: #F0B53A; }
+.ask-go:disabled { background: #3B4A33; color: #93A08B !important; }
 
 /* Header */
-.gapp-head { padding-bottom: 14px; border-bottom: 1px solid rgba(255, 241, 214, 0.1); }
-.gapp-brand { color: var(--marigold); text-shadow: 0 0 24px rgba(255, 182, 39, 0.35); }
+.gapp-head { padding-bottom: 14px; border-bottom: 1px solid rgba(239, 227, 204, 0.1); }
+.gapp-brand { color: var(--marigold); text-shadow: 0 0 24px rgba(232, 163, 23, 0.35); }
 .gapp-links a { color: var(--cream); }
 .gapp-links a:hover { color: var(--marigold); }
 .loc-btn { background: var(--panel); border-color: var(--rim); color: var(--cream); }
@@ -1121,16 +1121,16 @@ h1, .gapp-brand { font-family: var(--display); font-weight: 400; letter-spacing:
 
 /* The chat: a lamp-lit panel */
 .chatbox {
-  background: linear-gradient(180deg, rgba(55, 45, 133, 0.92), rgba(35, 27, 91, 0.94));
+  background: linear-gradient(180deg, rgba(44, 69, 53, 0.92), rgba(31, 51, 38, 0.94));
   border: 1px solid var(--rim);
-  box-shadow: 0 30px 80px rgba(8, 4, 40, 0.55), inset 0 1px 0 rgba(255, 241, 214, 0.08);
+  box-shadow: 0 30px 80px rgba(8, 16, 11, 0.55), inset 0 1px 0 rgba(239, 227, 204, 0.08);
   backdrop-filter: blur(8px);
 }
 .chat-scroll { scrollbar-color: var(--rim) transparent; }
 .say-genie { background: var(--panel); border: 1px solid var(--rim); color: var(--cream); }
-.say-me { background: linear-gradient(135deg, #FFC24A, var(--marigold-deep)); box-shadow: 0 6px 18px rgba(255, 182, 39, 0.25); }
+.say-me { background: linear-gradient(135deg, #F0B53A, var(--marigold-deep)); box-shadow: 0 6px 18px rgba(232, 163, 23, 0.25); }
 .thinking svg { stroke: var(--marigold); }
-.status-note { background: rgba(255, 182, 39, 0.1); border-color: rgba(255, 182, 39, 0.55); color: var(--cream); }
+.status-note { background: rgba(232, 163, 23, 0.1); border-color: rgba(232, 163, 23, 0.55); color: var(--cream); }
 .note-actions button { background: transparent; color: var(--marigold); border-color: var(--marigold); }
 .note-actions button:first-child { background: var(--marigold); }
 .steps summary, .steps ol { background: transparent; color: var(--haze); }
@@ -1148,7 +1148,7 @@ h1, .gapp-brand { font-family: var(--display); font-weight: 400; letter-spacing:
 .place-menu:hover { background: var(--marigold); color: var(--on-gold); }
 .place-pic { background: var(--panel-2); }
 .order-card { background: var(--panel); border-color: var(--rim); color: var(--cream); }
-.order-card.is-live { border-color: var(--marigold); box-shadow: 0 0 0 4px rgba(255, 182, 39, 0.12); }
+.order-card.is-live { border-color: var(--marigold); box-shadow: 0 0 0 4px rgba(232, 163, 23, 0.12); }
 .order-steps li::before { background: var(--rim); }
 .order-steps li.now::before { background: linear-gradient(90deg, var(--marigold) 50%, var(--rim) 50%); background-size: 200% 100%; }
 .order-steps li.done::before { background: var(--marigold); }
@@ -1160,7 +1160,7 @@ h1, .gapp-brand { font-family: var(--display); font-weight: 400; letter-spacing:
 /* Composer */
 .prompts button { background: transparent; border-color: var(--chip-line); color: var(--cream); }
 .prompts button:hover { background: var(--panel-2); border-color: var(--marigold); }
-.ask { background: rgba(26, 20, 70, 0.7); border: 1px solid var(--rim); }
+.ask { background: rgba(25, 41, 31, 0.7); border: 1px solid var(--rim); }
 .ask input { color: var(--cream); background: transparent; }
 .ask input::placeholder { color: var(--haze); opacity: 0.8; }
 .ask .mic, .lang { background: var(--panel-2); color: var(--cream); border-color: var(--rim); }
@@ -1169,8 +1169,8 @@ h1, .gapp-brand { font-family: var(--display); font-weight: 400; letter-spacing:
 /* The bill: a cream paper chit under a marigold clip */
 .bill-paper { background: #FFF8EA; }
 .bill-edge { background: conic-gradient(from -45deg at bottom, #FFF8EA 90deg, transparent 0) 50% / 22px 100%; }
-.bill-top { background: linear-gradient(90deg, var(--marigold), #FFC85A); box-shadow: 0 4px 14px rgba(255, 182, 39, 0.35); }
-.bill { filter: drop-shadow(0 24px 40px rgba(8, 4, 40, 0.5)); }
+.bill-top { background: linear-gradient(90deg, var(--marigold), #F0B53A); box-shadow: 0 4px 14px rgba(232, 163, 23, 0.35); }
+.bill { filter: drop-shadow(0 24px 40px rgba(8, 16, 11, 0.5)); }
 .bill-invite { background: transparent; }
 .bill-invite:hover { background: #FBEFD6; }
 .bill-bar { background: var(--marigold); }
@@ -1180,16 +1180,16 @@ h1, .gapp-brand { font-family: var(--display); font-weight: 400; letter-spacing:
 .prefs-pop, .loc-pop { background: #FFF8EA; border-color: #E3CFA8; }
 
 /* Sign-in */
-.auth-intro h1, .kinetic { color: var(--marigold); text-shadow: 0 0 40px rgba(255, 182, 39, 0.35); }
+.auth-intro h1, .kinetic { color: var(--marigold); text-shadow: 0 0 40px rgba(232, 163, 23, 0.35); }
 .auth-copy p, .auth-intro p { color: var(--haze); }
 .auth-form {
-  background: linear-gradient(180deg, rgba(55, 45, 133, 0.9), rgba(38, 31, 99, 0.92));
-  border: 1px solid var(--rim); box-shadow: 0 30px 80px rgba(8, 4, 40, 0.55); backdrop-filter: blur(10px); color: var(--cream);
+  background: linear-gradient(180deg, rgba(44, 69, 53, 0.9), rgba(36, 58, 44, 0.92));
+  border: 1px solid var(--rim); box-shadow: 0 30px 80px rgba(8, 16, 11, 0.55); backdrop-filter: blur(10px); color: var(--cream);
 }
 .auth-form label { color: var(--haze); }
 .auth-form input:not([type="radio"]):not([type="checkbox"]), .auth-form select { background: var(--night-2); border-color: var(--rim); color: var(--cream); }
 .auth-form input:focus { border-color: var(--marigold); }
-.auth-guest { background: linear-gradient(135deg, #FFC85A, var(--marigold-deep)); color: var(--on-gold); box-shadow: 0 10px 30px rgba(255, 182, 39, 0.3); }
+.auth-guest { background: linear-gradient(135deg, #F0B53A, var(--marigold-deep)); color: var(--on-gold); box-shadow: 0 10px 30px rgba(232, 163, 23, 0.3); }
 .auth-guest:hover { filter: brightness(1.05); }
 .auth-tabs { background: var(--night-2); }
 .auth-tab-pill { background: var(--marigold); }
@@ -1200,28 +1200,12 @@ h1, .gapp-brand { font-family: var(--display); font-weight: 400; letter-spacing:
 .auth-form .primary { background: var(--marigold); }
 .demo .demo-user { background: var(--marigold); }
 .demo .demo-genie, .demo .demo-typing { background: var(--panel); color: var(--cream); border: 1px solid var(--rim); }
-.parade-dish { background: var(--panel); border: 1px solid var(--rim); box-shadow: 0 14px 30px rgba(8, 4, 40, 0.45); }
+.parade-dish { background: var(--panel); border: 1px solid var(--rim); box-shadow: 0 14px 30px rgba(8, 16, 11, 0.45); }
 .parade-dish span { color: var(--cream); }
 
-/* ── New layout on wide screens: the chat leads, the genie stands over the bill ── */
-@media (min-width: 1100px) {
-  .gapp-main {
-    display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
-    grid-template-areas: "title genie" "prefs genie" "chat bill";
-    grid-template-rows: auto auto 1fr; column-gap: 36px; row-gap: 10px; align-items: start; max-width: 1360px; margin: 0 auto;
-  }
-  .stage { display: contents; }
-  .stage h1 { grid-area: title; align-self: end; font-size: clamp(44px, 3.8vw, 58px); }
-  .stage > .prefs { grid-area: prefs; }
-  .stage-art { grid-area: genie; width: 230px; height: 190px; max-height: 190px; justify-self: center; align-self: end; margin: 0 0 -28px; position: relative; z-index: 2; filter: drop-shadow(0 0 30px rgba(255, 182, 39, 0.3)); }
-  .chatbox { grid-area: chat; height: clamp(560px, calc(100vh - 220px), 820px); }
-  .bill { grid-area: bill; max-width: none; }
-  .gapp-head { max-width: 1360px; margin-left: auto; margin-right: auto; }
-}
 /* The − 1 + controls stay gold on dark (the gold-button rule above must not reach them) */
 .tile-body .tile-qty button, .pick-qty button { color: var(--marigold) !important; background: transparent; }
 .tile-body .tile-qty button:hover { background: var(--panel-2); }
-@media (min-width: 1100px) { .chatbox { height: clamp(520px, calc(100vh - 290px), 820px); } }
 /* Pop-ups float above the chat panel (its animation makes it its own layer) */
 .gapp-head { position: relative; z-index: 40; }
 .stage > .prefs, .prefs { position: relative; z-index: 35; }
@@ -1239,10 +1223,89 @@ h1, .gapp-brand { font-family: var(--display); font-weight: 400; letter-spacing:
 .prefs-actions .prefs-save, .loc-actions .loc-save { background: var(--blue); color: #fff; }
 .prefs-pop input, .prefs-pop select, .loc-pop input, .loc-pop select { background: #fff; color: var(--ink); }
 /* Group order page */
-.group-menu { background: linear-gradient(180deg, rgba(55, 45, 133, 0.92), rgba(35, 27, 91, 0.94)); border: 1px solid var(--rim); color: var(--cream); }
+.group-menu { background: linear-gradient(180deg, rgba(44, 69, 53, 0.92), rgba(31, 51, 38, 0.94)); border: 1px solid var(--rim); color: var(--cream); }
 .group-name { color: var(--cream); }
 .group-name input { background: var(--night-2); border-color: var(--rim); color: var(--cream); }
 .group-name input::placeholder { color: var(--haze); }
-.group-note { background: rgba(255, 182, 39, 0.1); border: 1px solid rgba(255, 182, 39, 0.5); color: var(--cream); }
+.group-note { background: rgba(232, 163, 23, 0.1); border: 1px solid rgba(232, 163, 23, 0.5); color: var(--cream); }
 .group-peek { color: var(--on-gold); }
 .group-head p { color: var(--haze); }
+
+/* Colour logic: the genie is the one cool (blue) thing; the field is warm and analogous
+   (tamarind red-brown, chilli, marigold, turmeric), so the genie stands out as its complement.
+   Curry-leaf green is the small triadic balance, used for success only. */
+:root { --leaf-green: #3FA06A; }
+.status-note.note-ok { background: rgba(63, 160, 106, 0.14); border-color: rgba(63, 160, 106, 0.7); }
+.bill-go.is-place { background: #2F8A57; }
+.bill-go.is-place:hover:not(:disabled) { background: #287A4C; }
+
+/* ════════════════════════════════════════════════════════════════════════════
+   SPICE MARKET — cardamom-green night, one big food photo, spice-coloured moods.
+   The genie is the only blue thing; turmeric is every action, chilli the commitment.
+   ════════════════════════════════════════════════════════════════════════════ */
+body {
+  background: radial-gradient(60rem 40rem at 85% -10%, rgba(232, 163, 23, 0.07), transparent 60%), var(--jali), var(--night);
+  background-attachment: fixed;
+}
+h1, .gapp-brand { letter-spacing: 0; }
+.gapp-brand { font-style: italic; color: var(--cream); text-shadow: none; font-size: 32px; }
+/* The food photo is the stage: headline and preferences sit on it */
+.stage {
+  background: linear-gradient(180deg, rgba(15, 26, 19, 0.05) 25%, rgba(15, 26, 19, 0.9) 82%), url("/food/hero.jpg") center / cover no-repeat, var(--panel);
+  border-radius: 28px; padding: 26px; position: relative; box-shadow: 0 24px 50px rgba(8, 16, 11, 0.45);
+}
+.stage h1 { color: #FBF3E4; text-shadow: 0 2px 18px rgba(8, 16, 11, 0.55); line-height: 0.95; }
+.stage-art { filter: drop-shadow(0 18px 26px rgba(8, 16, 11, 0.5)); }
+/* Mood suggestions wear spice colours */
+.prompts button { border: 0; font-weight: 600; }
+.prompts button:nth-of-type(4n+1) { background: var(--marigold); color: #1B140A; }
+.prompts button:nth-of-type(4n+2) { background: var(--rani); color: #fff; }
+.prompts button:nth-of-type(4n+3) { background: #8A4B2A; color: #fff; }
+.prompts button:nth-of-type(4n+4) { background: #5C7A3A; color: #fff; }
+.prompts button:hover { filter: brightness(1.08); }
+/* The commitment buttons are chilli red */
+.bill-go, .confirm-go { background: var(--rani) !important; color: #fff !important; }
+.bill-go:hover:not(:disabled), .confirm-go:hover:not(:disabled) { background: #A82D26 !important; }
+.say-genie { font-size: 17px; }
+.chatbox { background: rgba(36, 58, 44, 0.72); border-color: var(--rim); }
+.bill-paper, .bill { --paper: #EFE3CC; }
+@media (min-width: 1100px) {
+  .gapp-head { max-width: 1440px; margin-left: auto; margin-right: auto; }
+  .gapp-main {
+    display: grid; grid-template-columns: minmax(340px, 30%) minmax(0, 1fr) minmax(320px, 360px);
+    grid-template-areas: "stage chat bill"; column-gap: 26px; align-items: start; max-width: 1440px; margin: 0 auto;
+  }
+  .stage {
+    grid-area: stage; position: sticky; top: 18px; display: flex; flex-direction: column; justify-content: flex-end;
+    height: clamp(560px, calc(100vh - 130px), 840px); padding: 30px;
+  }
+  .stage h1 { font-size: clamp(54px, 4.6vw, 76px); }
+  .stage-art { position: absolute; top: 18px; right: 14px; width: 170px; height: 150px; max-height: 150px; margin: 0; }
+  .chatbox { grid-area: chat; height: clamp(560px, calc(100vh - 130px), 840px); }
+  .bill { grid-area: bill; max-width: none; }
+}
+@media (max-width: 1099px) {
+  .stage { padding: 22px; min-height: 220px; justify-content: flex-end; }
+}
+/* Mid widths: the photo is a full-width banner, genie on the right */
+@media (min-width: 761px) and (max-width: 1099px) {
+  .stage { flex-basis: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 170px; align-items: end; min-height: 260px; column-gap: 12px; }
+  .stage h1 { grid-column: 1; font-size: 52px; }
+  .stage > .prefs, .stage .profile { grid-column: 1; }
+  .stage-art { grid-column: 2; grid-row: 1 / 3; height: 200px; align-self: end; }
+}
+@media (max-width: 760px) {
+  .stage { min-height: 0; background: linear-gradient(180deg, rgba(15, 26, 19, 0.5), rgba(15, 26, 19, 0.85)), url("/food/hero.jpg") center 40% / cover no-repeat, var(--panel); }
+}
+@media (max-width: 520px) {
+  .stage { padding: 16px 14px 14px; border-radius: 22px; }
+}
+/* On wide screens the preferences sit at the foot of the photo, so their pop-up opens upward */
+@media (min-width: 1100px) {
+  .stage .prefs-pop { top: auto; bottom: calc(100% + 10px); max-height: calc(100vh - 160px); overflow-y: auto; }
+}
+/* The group page has no photo stage: its menu takes the photo and chat columns */
+@media (min-width: 1100px) {
+  .group-menu { grid-column: 1 / 3; grid-row: 1; }
+  .group-menu ~ .bill, .gapp-main:has(.group-menu) .bill { grid-column: 3; grid-row: 1; }
+}

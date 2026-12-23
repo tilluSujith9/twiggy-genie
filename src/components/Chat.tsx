@@ -401,7 +401,7 @@ export function Chat({ user, initial }: { user: Profile; initial: Initial }) {
             })}
             {(status === "submitted" || working) && (
               <p className="say say-genie thinking" role="status" aria-label={working ?? "Genie is cooking up a reply"}>
-                <svg width="56" height="30" viewBox="0 0 56 30" fill="none" stroke="#1D5FA8" strokeWidth="5" strokeLinecap="round" aria-hidden="true">
+                <svg width="56" height="30" viewBox="0 0 56 30" fill="none" stroke="#FFB627" strokeWidth="5" strokeLinecap="round" aria-hidden="true">
                   <path className="a steam" d="M10 26q-7-6 0-12t0-10" /><path className="a steam s2" d="M28 26q-7-6 0-12t0-10" /><path className="a steam s3" d="M46 26q-7-6 0-12t0-10" />
                 </svg>
                 <span className="thinking-text">{working ?? "Thinking…"}</span>

@@ -142,7 +142,7 @@ export function PlaceCards({ places, onAdd, onQty, onMenu, active, cart = null }
 }
 
 /** The placed order, in the chat: where it is, when it arrives, and a way to cancel while that's possible. */
-const CONFETTI = ["#FFD25E", "#1D5FA8", "#FF8A65", "#2E9E5B", "#7FB0E6", "#E85D75"];
+const CONFETTI = ["#FFD25E", "#E2553D", "#FF8A65", "#3FA06A", "#F5A623", "#E85D75"];
 
 export function OrderCard({ order, onCancel, celebrate = false }: { celebrate?: boolean; order: { order_id: string; status: string; restaurant_name: string; total: number; estimated_delivery_at: string; can_cancel?: boolean }; onCancel?: () => void }) {
   const stage = orderStage(order.status);

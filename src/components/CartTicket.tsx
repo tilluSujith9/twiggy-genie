@@ -40,10 +40,10 @@ function Route({ status }: { status: string }) {
         <circle cx="32" cy="21" r="5" fill="none" stroke="#1B1F3B" strokeWidth="2.6" />
         <path d="M8 21h12l6-9h6l3 9" fill="none" stroke="#1B1F3B" strokeWidth="2.6" strokeLinejoin="round" />
         <rect x="4" y="6" width="12" height="9" rx="2" fill="#FFD25E" />
-        <circle cx="25" cy="5" r="3.4" fill="#3E8BE0" />
+        <circle cx="25" cy="5" r="3.4" fill="#E2553D" />
       </svg>
       <svg viewBox="0 0 24 24" width="24" height="24">
-        <path d="M3 11 12 3l9 8v10H3z" fill="#1D5FA8" />
+        <path d="M3 11 12 3l9 8v10H3z" fill="#8A3A1E" />
         <rect x="9.5" y="14" width="5" height="7" fill="#FFD25E" />
       </svg>
     </div>
