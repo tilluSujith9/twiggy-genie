@@ -87,3 +87,20 @@ describe("dish cards wait for Genie's whole reply", () => {
     expect(cardsReady({ isLast: false, busy: true })).toBe(true);
   });
 });
+
+describe("a dish mentioned again later in the reply adds no extra card", () => {
+  it("shows only the two dishes Genie listed", () => {
+    const d = (dish_id: string, name: string, restaurant: string) => ({ dish_id, name, price: 100, restaurant_name: restaurant });
+    const results = [
+      { name: "Desi Cafe 55", is_open: true, matching_dishes: [d("D1", "Fruit Custard", "")] },
+      { name: "Biryani Express 31", is_open: true, matching_dishes: [d("D2", "Rasmalai (Large)", ""), d("D3", "Fruit Custard", "")] },
+      { name: "Spice Kitchen 79", is_open: true, matching_dishes: [d("D4", "Rasmalai", "")] },
+    ];
+    const text = "1. Fruit Custard, Desi Cafe 55\n2. Rasmalai (Large), Biryani Express 31\n\nThe fruit custard is light and sweet, while the rasmalai is rich and creamy. Which one would you prefer?";
+    const parts = [
+      { type: "tool-search_restaurants", state: "output-available", output: { structuredContent: { results } } },
+      { type: "text", text },
+    ];
+    expect(readTurn(parts as never).dishes.map((x) => x.dish_id)).toEqual(["D1", "D2"]);
+  });
+});

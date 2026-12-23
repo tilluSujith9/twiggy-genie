@@ -25,9 +25,9 @@
   },
   "homepage": "https://github.com/tilluSujith9/twiggy-genie#readme",
   "dependencies": {
-    "@ai-sdk/google": "^4.0.146",
     "@ai-sdk/mcp": "^2.0.119",
     "@ai-sdk/react": "^4.0.211",
+    "@anthropic-ai/sdk": "^1.25.0",
     "@electric-sql/pglite": "^0.6.3",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "@neondatabase/serverless": "^1.2.2",

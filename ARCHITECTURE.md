@@ -8,7 +8,7 @@ taking a different path.
 Browser: Genie (chat, tool-call trace, cart ticket, live tracking)
    │ POST /api/chat (streamed)            │ GET /api/orders/:id/stream (SSE)
    ▼                                      │
-Genie agent (Vercel AI SDK + Gemini)      │
+Genie agent (Claude, Anthropic SDK)       │
    │ MCP client, bearer = user's token    │
    ▼                                      │
 /mcp  MCP server (Streamable HTTP, stateless, 10 tools)        /api/*  REST
@@ -75,7 +75,8 @@ ETA = longest prep time in the cart + haversine distance ÷ 20 km/h + 5 min hand
 
 1. `/api/chat` loads the user from the session cookie and their "usual" order.
 2. The agent connects to `/mcp` with the user's token and gets the tool list.
-3. Gemini runs up to 10 steps; the last step must be a written reply.
+3. Claude (`claude-opus-5-5`, Messages API) runs up to 10 steps in a loop we own, so the order rules
+   stay in code; the last step must be a written reply. The reply streams to the browser as it's written.
 4. The UI shows each tool call as it happens and refreshes the cart ticket after each one.
 5. When `place_order` succeeds, the UI opens an SSE stream and posts each status change into the chat.
 
@@ -90,7 +91,7 @@ matches. It never asks about anything the profile already answers.
 
 - `npm test`: unit and integration tests on an in-memory Postgres (PGlite), including the MCP server
   through a real MCP client.
-- `npm run eval`: 25 conversations end to end against Gemini, scored from the database.
+- `npm run eval`: 25 conversations end to end against Claude, scored from the database.
 - `scripts/inspector-check.sh`: a full order through the official MCP Inspector CLI.
 - `scripts/judge-check.ts`: 40 checks of the hidden-test areas against a live server over MCP.
 

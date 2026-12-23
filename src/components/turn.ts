@@ -71,8 +71,12 @@ function offered(dishes: DishCard[], said: string): DishCard[] {
     const specific = hits.filter((x) => !hits.some((y) => y.at === x.at && y.d.name.length > x.d.name.length));
     const byName = new Map<string, DishCard[]>();
     for (const x of specific.sort((p, q) => p.at - q.at)) byName.set(x.d.name.toLowerCase(), [...(byName.get(x.d.name.toLowerCase()) ?? []), x.d]);
-    for (const same of byName.values()) {
-      const here = same.find((d) => line.includes(d.restaurant_name.toLowerCase())) ?? same[0];
+    for (const [name, same] of byName) {
+      const named = same.find((d) => line.includes(d.restaurant_name.toLowerCase()));
+      // A later mention without a restaurant ("the rasmalai is rich") refers back to a dish already
+      // listed, possibly by a shorter name ("Rasmalai" for "Rasmalai (Large)"): no extra card.
+      if (!named && picked.some((p) => p.name.toLowerCase().startsWith(name))) continue;
+      const here = named ?? same[0];
       if (!seen.has(here.dish_id)) {
         seen.add(here.dish_id);
         picked.push(here);
