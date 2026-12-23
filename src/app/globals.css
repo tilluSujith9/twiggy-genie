@@ -1350,3 +1350,23 @@ h1, .gapp-brand { letter-spacing: 0; }
 @media (max-width: 899px) and (prefers-reduced-motion: reduce) { #bill.is-open, .bill-scrim { animation: none; } }
 /* Desktop: the bill stays in view while the page scrolls */
 @media (min-width: 1100px) { .bill { position: sticky; top: 18px; } }
+
+/* ── Phone fixes, round 2 ───────────────────────────────────────────────── */
+/* The entrance animation must not leave a transform behind: it would trap the
+   preferences sheet (position: fixed) inside the photo banner */
+.stage .profile, .stage > :nth-child(2) { animation-fill-mode: backwards; }
+/* An open preferences sheet sits above the header and the bill */
+.prefs:has(.prefs-pop) { z-index: 70; }
+/* Quantity buttons centre their sign on every browser (Safari included) */
+.tile-qty { padding: 0 2px; }
+.tile-qty button, .tile-body .tile-qty button { display: inline-flex; align-items: center; justify-content: center; text-align: center; flex: 0 0 44px; -webkit-appearance: none; appearance: none; }
+/* Messages fade out at the top edge of the chat instead of being cut */
+.chat-scroll { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 18px); mask-image: linear-gradient(to bottom, transparent 0, #000 18px); }
+/* Phones: header, photo banner and chat fill exactly one screen, so the ask box is always visible */
+@media (max-width: 760px) {
+  .gapp:has(.chatbox) { height: 100vh; height: 100dvh; min-height: 520px; display: flex; flex-direction: column; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+  .gapp:has(.chatbox) > .gapp-head { flex: none; }
+  .gapp:has(.chatbox) > .gapp-main { flex: 1; min-height: 0; display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+  .gapp:has(.chatbox) .stage { flex: none; }
+  .gapp:has(.chatbox) .chatbox { flex: 1; min-height: 300px; height: auto; }
+}
