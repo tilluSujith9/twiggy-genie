@@ -55,11 +55,12 @@ function Route({ status }: { status: string }) {
  * "Review my order" asks the server for the final total (a preview with its confirmation id);
  * "Place order" is the user's yes for exactly that total. Both are direct, so they take a moment, not a Genie turn.
  */
-export function CartTicket({ cart, order, action, paying, onAct, onEdit, onGroupStart, group }: { group: HostGroup; cart: CartView | null; order: OrderView | null; action: BillAction; paying: "" | "review" | "place"; onAct: () => void; onEdit: (dishId: string | null, quantity: number) => void; onGroupStart: () => void }) {
+export function CartTicket({ cart, order, action, paying, onAct, onEdit, onGroupStart, group, open = false, onClose }: { open?: boolean; onClose?: () => void; group: HostGroup; cart: CartView | null; order: OrderView | null; action: BillAction; paying: "" | "review" | "place"; onAct: () => void; onEdit: (dishId: string | null, quantity: number) => void; onGroupStart: () => void }) {
   const items = cart?.items ?? [];
   const live = order && order.status !== "DELIVERED" && order.status !== "CANCELLED";
   return (
-    <section id="bill" className="bill" aria-label="Your bill">
+    <section id="bill" className={`bill${open ? " is-open" : ""}`} aria-label="Your bill">
+      {onClose && <button type="button" className="bill-close" onClick={onClose}>Close</button>}
       <div className="bill-top" />
       <div className="bill-paper">
         <div className="bill-head">

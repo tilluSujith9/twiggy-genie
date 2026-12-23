@@ -101,6 +101,14 @@ export function Chat({ user, initial }: { user: Profile; initial: Initial }) {
   const courier = useCourier();
   const moodTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [readAloud, setReadAloud] = useState(false);
+  // Phones: the bill slides up as a sheet over the chat instead of sitting below it
+  const [billOpen, setBillOpen] = useState(false);
+  useEffect(() => {
+    if (!billOpen) return;
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setBillOpen(false);
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [billOpen]);
   const end = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const busy = status === "submitted" || status === "streaming";
@@ -357,7 +365,7 @@ export function Chat({ user, initial }: { user: Profile; initial: Initial }) {
             <span className="read-label">Read replies aloud</span>
             <span className="read-short">Read aloud</span>
             <input aria-label="Read Genie's replies aloud" type="checkbox" role="switch" className="switch" checked={readAloud} onChange={(e) => setReadAloud(e.target.checked)} /></label>
-          <a href="/account">Account</a>
+          <a href="/account" className="acct-link" aria-label="Account"><svg className="acct-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="8.5" r="4" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M4 20.5c1.6-4 4.6-6 8-6s6.4 2 8 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg><span className="acct-text">Account</span></a>
         </div>
       </header>
 
@@ -413,7 +421,7 @@ export function Chat({ user, initial }: { user: Profile; initial: Initial }) {
           </div>
           <div className="chat-foot">
             {cart.items.length > 0 && (
-              <a className="bill-bar" href="#bill">
+              <a className="bill-bar" href="#bill" aria-expanded={billOpen} onClick={(e) => (e.preventDefault(), setBillOpen(true))}>
                 <span>{cart.items.reduce((n, it) => n + it.quantity, 0)} {cart.items.reduce((n, it) => n + it.quantity, 0) === 1 ? "item" : "items"} from {cart.restaurant_name}</span>
                 <strong key={cart.total} className="bump">₹{cart.total}</strong>
                 <span className="bill-bar-go">{action?.kind === "place" ? "Place order" : "View bill"}</span>
@@ -456,7 +464,10 @@ export function Chat({ user, initial }: { user: Profile; initial: Initial }) {
           </div>
         </section>
 
+        {billOpen && <div className="bill-scrim" onClick={() => setBillOpen(false)} aria-hidden="true" />}
         <CartTicket
+          open={billOpen}
+          onClose={() => setBillOpen(false)}
           group={group}
           onGroupStart={() => {
             setGroupOn(true);

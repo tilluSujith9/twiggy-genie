@@ -1309,3 +1309,44 @@ h1, .gapp-brand { letter-spacing: 0; }
   .group-menu { grid-column: 1 / 3; grid-row: 1; }
   .group-menu ~ .bill, .gapp-main:has(.group-menu) .bill { grid-column: 3; grid-row: 1; }
 }
+
+/* ── Phone fixes ────────────────────────────────────────────────────────── */
+.acct-icon { display: none; }
+.bill-close, .bill-scrim { display: none; }
+@media (max-width: 760px) {
+  .gapp-brand { font-size: 24px; }
+  /* Diet tags wrap onto a second line rather than sliding under Edit */
+  .stage .prefs-btn { flex-wrap: wrap; overflow: visible; }
+  .pref-edit { position: static; box-shadow: none; }
+  /* Dish cards become compact rows that fit the screen */
+  .tiles { grid-template-columns: 1fr; gap: 10px; }
+  .tile { flex-direction: row; align-items: stretch; border-radius: 18px; }
+  .tile-pic { flex: 0 0 104px; width: 104px; height: auto !important; min-height: 104px; aspect-ratio: auto !important; }
+  .tile-pic img, .tile-pic svg { width: 100%; height: 100%; object-fit: cover; }
+  .tile-body { flex: 1; min-width: 0; padding: 10px 12px; }
+  .places { grid-template-columns: 1fr; }
+  .place-pic { height: 110px; }
+}
+@media (max-width: 420px) {
+  .gapp-brand { font-size: 20px; }
+  .gapp-links { gap: 8px; }
+  .loc-btn { max-width: 104px; padding: 4px 8px; }
+  .acct-icon { display: block; }
+  .acct-text { display: none; }
+  .acct-link { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid var(--chip-line); }
+}
+@media (max-width: 340px) { .gapp-brand { font-size: 18px; } .read-icon { display: none; } }
+/* Phones and small tablets: the bill is a sheet that slides up from the bill bar */
+@media (max-width: 899px) {
+  #bill:not(.is-open) { display: none; }
+  #bill.is-open {
+    display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; max-height: 88dvh; overflow-y: auto; margin: 0;
+    padding: 0 10px max(10px, env(safe-area-inset-bottom)); animation: sheet-up 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; filter: none;
+  }
+  #bill.is-open .bill-top { display: none; }
+  .bill-scrim { display: block; position: fixed; inset: 0; z-index: 55; background: rgba(8, 16, 11, 0.6); animation: say 0.2s ease-out both; }
+  .bill-close { display: block; position: sticky; top: 0; z-index: 2; margin: 0 0 -1px auto; padding: 8px 18px; border: 0; border-radius: 14px 14px 0 0; background: var(--paper, #EFE3CC); color: #2A1F12; font: 700 15px var(--font-sans, inherit); cursor: pointer; }
+}
+@media (max-width: 899px) and (prefers-reduced-motion: reduce) { #bill.is-open, .bill-scrim { animation: none; } }
+/* Desktop: the bill stays in view while the page scrolls */
+@media (min-width: 1100px) { .bill { position: sticky; top: 18px; } }
