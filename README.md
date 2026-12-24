@@ -9,7 +9,7 @@ Order food from Twiggy by talking to an AI assistant, safely. Three pieces in on
 Diet, allergy, budget and confirmation rules are enforced in code, so they hold whichever assistant
 is calling. See [ARCHITECTURE.md](ARCHITECTURE.md) for how it fits together.
 
-<!-- LIVE_URL -->
+**Live app:** https://twiggy-genie-navy.vercel.app (MCP server at https://twiggy-genie-navy.vercel.app/mcp)
 
 ## Get a test token
 
