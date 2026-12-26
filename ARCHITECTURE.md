@@ -100,3 +100,14 @@ matches. It never asks about anything the profile already answers.
 adds a friend's dish through the same `addToCart` as everything else, as the host, so the host's
 safety rules apply. The code in the link is the only key; adds are rate-limited per link and address.
 Friends never touch `preview_order` or `place_order`.
+
+## Trade-offs
+
+| Choice | Why | What it costs |
+|---|---|---|
+| One Next.js app instead of separate services | One language and one deploy, and every rule sits in one place | The three pieces can't be scaled or released separately |
+| Order status worked out from timestamps, not a background worker | Nothing to keep running, which suits serverless hosting | It is a simulation: a real kitchen or rider can't update it |
+| Stateless MCP server | Any instance can answer any request | The user is looked up on every call, and the server can't push messages to clients |
+| Simple bearer tokens instead of OAuth | Easy to test from any MCP client | Users have to paste a token; OAuth would be better for the public |
+| Confirmation id required by the server | No assistant can skip the preview | One extra step, and any cart change needs a new preview |
+| Small Gemini model | Cheap and quick | Weaker reasoning, so safety is in code and not left to the model |
