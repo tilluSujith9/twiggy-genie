@@ -1,3 +1,4 @@
+
 # Twiggy Genie
 
 Order food from Twiggy by talking to an AI assistant, safely. Three pieces in one Next.js app:
@@ -10,6 +11,12 @@ Diet, allergy, budget and confirmation rules are enforced in code, so they hold 
 is calling. See [ARCHITECTURE.md](ARCHITECTURE.md) for how it fits together.
 
 **Live:** https://twiggy-genie-navy.vercel.app (MCP endpoint: `https://twiggy-genie-navy.vercel.app/mcp`)
+
+## Test logins
+
+- **Web app**: open the live link and tap **Try it now, no sign-up**. It signs you in as a guest who is
+  vegetarian, allergic to peanuts and in Bengaluru. You can also sign up with any email and password.
+- **MCP and REST**: get a token as shown below. No shared password is needed.
 
 ## Get a test token
 
@@ -29,7 +36,7 @@ Each call creates a fresh user with that profile. `diet` is `veg`, `jain`, `egge
 - **MCP Inspector**: `npx @modelcontextprotocol/inspector`, choose Streamable HTTP, URL
   `https://twiggy-genie-navy.vercel.app/mcp`, add header `Authorization: Bearer <token>`.
 - **Claude Desktop / Cursor**: add a remote MCP server with that URL and header.
-- **Scripted check**: `scripts/inspector-check.sh https://twiggy-genie-navy.vercel.app` runs a full order through the
+- **Scripted check**: `bash scripts/inspector-check.sh https://twiggy-genie-navy.vercel.app` runs a full order through the
   Inspector CLI ([sample output](evals/inspector-check.txt)).
 - **Judge check**: `npx tsx scripts/judge-check.ts https://twiggy-genie-navy.vercel.app` runs 40 checks of what the hidden
   tests probe, over real MCP: test tokens, auth, all 8 tools, search filters, allergen, diet and
@@ -73,7 +80,7 @@ clock at 1pm IST for demos outside restaurant hours; `SEED_DIR` points the seede
 ## Tests and evals
 
 ```bash
-npm test                          # 183 tests: guardrails, ETA, lifecycle, confirmation flow, races, REST, MCP
+npm test                          # 350 tests: guardrails, ETA, lifecycle, confirmation flow, races, REST, MCP
 npm run eval -- --n 25            # 25 conversations with Genie, scored from the database
 ```
 
@@ -126,6 +133,29 @@ The full per-intent report for run 3 is in [`evals/results/results.md`](evals/re
   places the order, the friends' page shows it with live status and the same split.
 - **Time of day**: the starter suggestions follow the meal it is in India (breakfast, lunch, evening
   snack, dinner, late night), and Genie is told the time when it suggests.
+
+## Feature status
+
+| Feature | Status |
+|---|---|
+| Commerce API: restaurants, menus, carts, orders, order-status simulator | Done |
+| MCP server: Streamable HTTP, token per user, the 8 required tools plus `update_cart_item` and `clear_cart` | Done |
+| Genie: streaming chat, visible tool calls, live cart | Done |
+| Diet, allergy, budget and confirmation rules enforced in code | Done |
+| "Your usual", live order tracking | Done |
+| Voice, Hinglish and Hindi, group orders | Done |
+| Sign in with Google | Built; only on when its keys are set |
+| Evals on the sample intents | Done, 25/25 |
+| Evals on the official intents | Supported by `npm run eval`; no results published yet |
+| Real payments and real delivery | Not built; orders are simulated |
+
+## AI usage log
+
+| Where | Tool | What it was used for |
+|---|---|---|
+| Building the project | Claude Code (Claude Opus 5.5) | Co-wrote the design, code, tests and docs. Commits made with it carry a `Co-Authored-By` line. The design and plan are in `docs/superpowers`. |
+| Final submission check | Claude Code (Claude Opus 5.6) | Tested the live site and helped write the test logins, feature status, AI usage and trade-offs sections. |
+| Inside the app | Gemini (`gemini-3.5-flash-lite`) | Runs Genie, through the MCP tools. |
 
 ## Walkthrough notes
 
